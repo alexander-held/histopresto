@@ -1,0 +1,40 @@
+{
+  "channels": [
+    {
+      "name": "A",
+      "samples": [
+        {"name": "signal", "data": [5, 6, 4], "modifiers": [
+          {"name": "mu", "type": "normfactor", "data": null},
+          {"name": "stat_A", "type": "staterror", "data": [1, 1, 1]}]},
+        {"name": "background", "data": [50, 40, 30], "modifiers": [
+          {"name": "stat_A", "type": "staterror", "data": [5, 4, 3]},
+          {"name": "sys", "type": "normsys", "data": {"hi": 1.1, "lo": 0.9}}]},
+        {"name": "other", "data": [3, 3, 3], "modifiers": [
+          {"name": "k", "type": "normfactor", "data": null}]}
+      ]
+    },
+    {
+      "name": "B",
+      "samples": [
+        {"name": "background", "data": [20, 25], "modifiers": [
+          {"name": "stat_B", "type": "staterror", "data": [3, 3]},
+          {"name": "shape_B", "type": "shapesys", "data": [2, 2]},
+          {"name": "sys", "type": "normsys", "data": {"hi": 1.05, "lo": 0.95}}]}
+      ]
+    },
+    {
+      "name": "C",
+      "samples": [
+        {"name": "background", "data": [30], "modifiers": [
+          {"name": "k", "type": "shapefactor", "data": null}]}
+      ]
+    }
+  ],
+  "observations": [
+    {"name": "A", "data": [58, 45, 36]},
+    {"name": "B", "data": [22, 24]},
+    {"name": "C", "data": [33]}
+  ],
+  "measurements": [{"name": "meas", "config": {"poi": "mu", "parameters": []}}],
+  "version": "1.0.0"
+}

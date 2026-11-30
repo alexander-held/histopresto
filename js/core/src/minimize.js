@@ -165,8 +165,11 @@ function minimize(fg, x0, lower, upper, free, options = {}) {
 }
 
 // second derivatives of f with respect to the parameters in idx, from central differences of the gradient
-// (one-sided where f is not defined on the other side)
-function hessian(fg, x, idx, steps) {
+// (one-sided where f is not defined on the other side).
+// group: optional flags per entry of idx. The flagged parameters must have no mixed second derivatives with each
+// other. They are shifted all at once, which gives their diagonal elements from two calls of fg in total; their
+// elements with the other parameters are taken from the rows of those.
+function hessian(fg, x, idx, steps, group) {
   const N = x.length;
   const k = idx.length;
   const H = new Float64Array(k * k);
@@ -174,7 +177,24 @@ function hessian(fg, x, idx, steps) {
   const g0 = new Float64Array(N);
   const gp = new Float64Array(N);
   const gm = new Float64Array(N);
+  let grouped = false;
+  for (let a = 0; a < k && group; a++) if (group[a]) grouped = true;
+  if (grouped) {
+    for (let a = 0; a < k; a++) if (group[a]) xp[idx[a]] = x[idx[a]] + steps[a];
+    const up = Number.isFinite(fg(xp, gp));
+    for (let a = 0; a < k; a++) if (group[a]) xp[idx[a]] = x[idx[a]] - steps[a];
+    const down = Number.isFinite(fg(xp, gm));
+    for (let a = 0; a < k; a++) if (group[a]) xp[idx[a]] = x[idx[a]];
+    // one at a time after all if f is not defined on both sides
+    grouped = up && down;
+    for (let a = 0; a < k && grouped; a++) {
+      if (!group[a]) continue;
+      for (let b = 0; b < k; b++) if (group[b]) H[a * k + b] = 0;
+      H[a * k + a] = (gp[idx[a]] - gm[idx[a]]) / (2 * steps[a]);
+    }
+  }
   for (let a = 0; a < k; a++) {
+    if (grouped && group[a]) continue;
     const p = idx[a];
     const h = steps[a];
     xp[p] = x[p] + h;
@@ -192,7 +212,14 @@ function hessian(fg, x, idx, steps) {
     }
   }
   for (let a = 0; a < k; a++) {
-    for (let b = a + 1; b < k; b++) H[a * k + b] = H[b * k + a] = 0.5 * (H[a * k + b] + H[b * k + a]);
+    const ga = grouped && group[a];
+    for (let b = a + 1; b < k; b++) {
+      const gb = grouped && group[b];
+      if (ga && gb) continue;
+      if (ga) H[a * k + b] = H[b * k + a];
+      else if (gb) H[b * k + a] = H[a * k + b];
+      else H[a * k + b] = H[b * k + a] = 0.5 * (H[a * k + b] + H[b * k + a]);
+    }
   }
   return H;
 }
