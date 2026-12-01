@@ -352,6 +352,25 @@ function Model(ws, measurementIndex = 0, options = {}) {
   });
   this.nCells = cell;
 
+  // per-bin factors that are the only one in their bin and enter the model nowhere else: these have no mixed
+  // second derivatives with each other, which the covariance calculation of the fit makes use of
+  const only = new Int32Array(B).fill(-1);
+  const several = new Uint8Array(B);
+  for (const blk of this.blocks) {
+    for (const list of blk.gam) {
+      for (let b = 0; b < blk.n; b++) {
+        if (list[b] < 0) continue;
+        if (only[blk.offset + b] >= 0 && only[blk.offset + b] !== list[b]) several[blk.offset + b] = 1;
+        only[blk.offset + b] = list[b];
+      }
+    }
+  }
+  this.loneGamma = new Uint8Array(nPars);
+  for (let b = 0; b < B; b++) {
+    if (only[b] < 0 || several[b]) continue;
+    if (this.sets[this.setIndex[only[b]]].types.every((t) => t === "staterror" || t === "shapesys" || t === "shapefactor")) this.loneGamma[only[b]] = 1;
+  }
+
   // scratch space filled by evaluate()
   this.nu = new Float64Array(B); // expected events per bin
   this.cellNu = new Float64Array(cell); // per sample and bin

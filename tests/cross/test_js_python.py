@@ -15,6 +15,7 @@ REPO = pathlib.Path(__file__).parents[2]
 WORKSPACES = {
     "counting": REPO / "js/app/examples/counting.json",
     "search": REPO / "js/app/examples/search.json",
+    "lone_gammas": REPO / "tests/cross/lone_gammas.json",
     "large": REPO / "tests/reference/workspaces/large.json",
     "purefunc": REPO / "tests/reference/workspaces/purefunc.json",
     "purefunc_mixed": REPO / "tests/reference/workspaces/purefunc_mixed.json",

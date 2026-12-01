@@ -535,14 +535,35 @@ int hf_minimize(hf_model *m, const double *data, double constant, const double *
 }
 
 // second derivatives of -2 ln L with respect to the k parameters in idx, from central differences of the gradient
-// (one-sided where the model is not defined on the other side)
+// (one-sided where the model is not defined on the other side).
+// group: flags per entry of idx, or NULL. The flagged parameters must have no mixed second derivatives with each
+// other. They are shifted all at once, which gives their diagonal elements from two likelihood calls in total;
+// their elements with the other parameters are taken from the rows of those.
 void hf_hessian(hf_model *m, const double *data, double constant, const double *x, const int32_t *idx, int k,
-                const double *steps, double *H) {
+                const double *steps, const uint8_t *group, double *H) {
   const int N = m->n_pars;
   double *buf = (double *)calloc(4 * (size_t)N + 1, sizeof(double));
   double *xp = buf, *g0 = xp + N, *gp = g0 + N, *gm = gp + N;
   memcpy(xp, x, sizeof(double) * (size_t)N);
+  int grouped = 0;
+  for (int a = 0; a < k && group; a++) if (group[a]) grouped = 1;
+  if (grouped) {
+    for (int a = 0; a < k; a++) if (group[a]) xp[idx[a]] = x[idx[a]] + steps[a];
+    const int up = isfinite(hf_nll(m, data, constant, xp, gp));
+    for (int a = 0; a < k; a++) if (group[a]) xp[idx[a]] = x[idx[a]] - steps[a];
+    const int down = isfinite(hf_nll(m, data, constant, xp, gm));
+    for (int a = 0; a < k; a++) if (group[a]) xp[idx[a]] = x[idx[a]];
+    // one at a time after all if the model is not defined on both sides
+    grouped = up && down;
+    for (int a = 0; a < k && grouped; a++) {
+      if (!group[a]) continue;
+      double *row = H + (size_t)a * k;
+      for (int b = 0; b < k; b++) if (group[b]) row[b] = 0;
+      row[a] = (gp[idx[a]] - gm[idx[a]]) / (2 * steps[a]);
+    }
+  }
   for (int a = 0; a < k; a++) {
+    if (grouped && group[a]) continue;
     const int p = idx[a];
     const double h = steps[a];
     xp[p] = x[p] + h;
@@ -561,9 +582,14 @@ void hf_hessian(hf_model *m, const double *data, double constant, const double *
     }
   }
   for (int a = 0; a < k; a++) {
+    const int ga = grouped && group[a];
     for (int b = a + 1; b < k; b++) {
-      const double v = 0.5 * (H[(size_t)a * k + b] + H[(size_t)b * k + a]);
-      H[(size_t)a * k + b] = H[(size_t)b * k + a] = v;
+      const int gb = grouped && group[b];
+      double *u = H + (size_t)a * k + b, *l = H + (size_t)b * k + a;
+      if (ga && gb) continue;
+      if (ga) *u = *l;
+      else if (gb) *l = *u;
+      else *u = *l = 0.5 * (*u + *l);
     }
   }
   free(buf);

@@ -360,6 +360,22 @@ class Model:
                 cell += n
         self.n_cells = cell
 
+        # per-bin factors that are the only one in their bin and enter the model nowhere else: these have no mixed
+        # second derivatives with each other, which the covariance calculation of the fit makes use of
+        only = np.full(B, -1, dtype=np.int32)
+        several = np.zeros(B, dtype=bool)
+        for i, blk in enumerate(self.blocks):
+            for k in range(t["gam_start"][i], t["gam_start"][i] + t["gam_count"][i]):
+                idx = np.array(t["gam_idx"][t["gam_off"][k] : t["gam_off"][k] + blk.n], dtype=np.int32)
+                here = only[blk.offset : blk.offset + blk.n]
+                used = idx >= 0
+                several[blk.offset : blk.offset + blk.n] |= used & (here >= 0) & (here != idx)
+                here[used] = idx[used]
+        self.lone_gamma = np.zeros(n_pars, dtype=np.uint8)
+        for p in only[(only >= 0) & ~several]:
+            if all(type_ in ("staterror", "shapesys", "shapefactor") for type_ in self.sets[self.set_index[p]]["types"]):
+                self.lone_gamma[p] = 1
+
         # everything the kernel reads or writes; the arrays stay alive with the model
         t.update(
             gauss_idx=self.gauss_idx, gauss_aux=self.aux_index[self.gauss_idx], gauss_sigma=self.gauss_sigma,

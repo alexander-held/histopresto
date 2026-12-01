@@ -64,11 +64,19 @@ def minimize(lik, x0, free, C=None, diag=None, tol=1e-7, max_iter=0):
     return SimpleNamespace(x=x, f=f.value, g=g, C=C_out, edm=edm.value, converged=bool(converged), iterations=iterations.value, active=active)
 
 
-def hessian(lik, x, idx, steps):
-    """second derivatives of lik with respect to the parameters in idx, from central differences of the gradient"""
+def hessian(lik, x, idx, steps, *, group=None):
+    """second derivatives of lik with respect to the parameters in idx, from central differences of the gradient
+
+    group: flags per entry of idx for parameters without mixed second derivatives with each other; these are
+    shifted all at once, which takes two likelihood calls for all of them instead of two each.
+    """
     k = len(idx)
     H = np.empty((k, k))
-    _lib.hf_hessian(lik.model._ref, lik._data, lik.constant, x.ctypes.data, idx.ctypes.data, k, steps.ctypes.data, H.ctypes.data)
+    group = None if group is None else np.ascontiguousarray(group, dtype=np.uint8)
+    _lib.hf_hessian(
+        lik.model._ref, lik._data, lik.constant, x.ctypes.data, idx.ctypes.data, k, steps.ctypes.data,
+        None if group is None else group.ctypes.data, H.ctypes.data,
+    )  # fmt: skip
     return H
 
 
@@ -134,7 +142,7 @@ def fit(model, lik, init=None, fixed=None):
         at_bound[free[stuck]] = 1
         inner = free[~stuck]
         k = len(inner)
-        H = hessian(lik, x, inner, _step_size(model, x, inner))
+        H = hessian(lik, x, inner, _step_size(model, x, inner), group=model.lone_gamma[inner])
         Hinv = _chol_inverse(H)
         pos_def = Hinv is not None
         if not pos_def:
