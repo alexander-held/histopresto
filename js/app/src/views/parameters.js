@@ -73,7 +73,7 @@ App.view({
       ) +
       (n > 1
         ? `<div class="figure" id="corr-figure"></div>` +
-          `<div class="scale"><span>−1</span><span class="bar"></span><span>+1</span></div>`
+          `<div class="scale"><span>−1</span><span class="gradient"></span><span>+1</span></div>`
         : `<p class="empty">No pair of parameters is correlated this strongly. Lower the threshold to see more.</p>`);
     if (n < 2) return;
 

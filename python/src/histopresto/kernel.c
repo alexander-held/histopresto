@@ -322,7 +322,7 @@ double hf_nll(hf_model *m, const double *data, double constant, const double *pa
   return t;
 }
 
-// general inverse by Gauss-Jordan elimination with partial pivoting; A is destroyed, returns 0 if singular
+// general inverse by Gauss-Jordan elimination with partial pivoting; M is destroyed, returns 0 if singular
 static int invert(double *M, double *I, int n) {
   memset(I, 0, sizeof(double) * (size_t)n * (size_t)n);
   for (int i = 0; i < n; i++) I[i * n + i] = 1;

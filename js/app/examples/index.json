@@ -8,7 +8,7 @@
   {
     "id": "search",
     "title": "Search with control regions",
-    "note": "Three regions, six samples, 27 parameters of every kind",
+    "note": "Three regions, six samples, 27 parameters",
     "file": "search.json"
   },
   {

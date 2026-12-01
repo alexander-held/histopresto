@@ -66,7 +66,7 @@ function renderScan1d(container, state) {
         `<label>parameter ${paramSelect(s, "scan.index", index)}</label>` +
         `<label>from <input id="scan-lo" type="number" step="any" value="${rounded(lo)}"></label>` +
         `<label>to <input id="scan-hi" type="number" step="any" value="${rounded(hi)}"></label>` +
-        `<label>points <input id="scan-n" type="number" min="5" max="201" step="1" value="${done ? done.values.length : 25}"></label>` +
+        `<label>points <input id="scan-n" type="number" min="3" max="201" step="1" value="${done ? done.values.length : 25}"></label>` +
         `<label title="Fit each point again from the solutions of its neighbours and keep the lower result. Slower, for likelihoods with several minima."><input id="scan-neighbours" type="checkbox"${(done ? done.neighbours : App.ui("scan.neighbours", false)) ? " checked" : ""}> refit from neighbours</label>` +
         `<button id="scan-run" class="primary" data-job>Scan</button>`
     ) +
@@ -115,7 +115,7 @@ function renderScan2d(container, state) {
       `<label>${k} ${paramSelect(s, `scan.${k}`, index, k === "x" ? -1 : ix)}</label>` +
       `<label>from <input id="scan-${k}lo" type="number" step="any" value="${rounded(lo)}"></label>` +
       `<label>to <input id="scan-${k}hi" type="number" step="any" value="${rounded(hi)}"></label>` +
-      `<label>points <input id="scan-${k}n" type="number" min="5" max="101" step="1" value="${grid ? grid.length : 15}"></label>`
+      `<label>points <input id="scan-${k}n" type="number" min="3" max="101" step="1" value="${grid ? grid.length : 15}"></label>`
     );
   };
   container.innerHTML =
@@ -132,7 +132,7 @@ function renderScan2d(container, state) {
   const z = done.twiceDeltaNll.flat();
   const failed = z.filter((v) => !Number.isFinite(v)).length;
   container.querySelector("#scan-text").innerHTML =
-    `Regions where −2 Δln <i>L</i> is below ${done.levels.map((l) => `${fmt(l.level)} (${percent(l.cl)} CL)`).join(" and ")}, the values for two parameters. ` +
+    `Regions where −2 Δln <i>L</i> is below ${done.levels.map((l) => `${fmt(l.level)} (${percent(l.cl)} CL)`).join(" and ")}, the levels for two parameters. ` +
     `The contours are interpolated between the grid points.` +
     (failed ? ` The likelihood is not defined at ${failed} of the points.` : "") +
     lowerPoint(-Math.min(...z.filter(Number.isFinite))) +
@@ -174,7 +174,7 @@ App.view({
           `<p class="note">CL<sub>s</sub> with the asymptotic formulae, test statistic ${lim.tilde ? "q̃<sub>μ</sub> (the range of " + poi + " starts at 0)" : "q<sub>μ</sub> (the range of " + poi + " does not start at 0)"}. Expected values are for the background-only hypothesis.` +
           (lim.expected.concat([lim.observed]).some((v) => !Number.isFinite(v)) ? ` <b>Some limits lie outside the range of ${poi}</b>; widen the range above and compute again.` : "") +
           `</p>`
-        : `<p class="empty">Scans the signal strength and finds where CL<sub>s</sub> drops below 0.05. Each point takes two fits.</p>`) +
+        : `<p class="empty">Scans the parameter of interest and finds where CL<sub>s</sub> drops below 0.05. Each point takes two fits.</p>`) +
       (sig
         ? `<h2>Discovery significance</h2><div class="results"><table class="data">` +
           `<tr><td>observed</td><td class="num"><b>${fmt(sig.z)} σ</b></td><td class="num">p<sub>0</sub> = ${num(sig.p0, 2)}</td></tr>` +

@@ -73,7 +73,7 @@ function Model(ws, measurementIndex = 0, options = {}) {
     requirements.get(name).push(req);
   };
   const scalar = (kind, init, bounds, extra = {}) => ({ kind, n: 1, init: [init], bounds: [bounds], fixed: [false], ...extra });
-  const stat = {}; // staterror name -> {bins: global bin indices, sigmas}
+  const stat = {}; // staterror name -> {bins: global bin indices}
   const shapeBlocks = {}; // shapesys / shapefactor name -> channel index
 
   for (const type of MODIFIER_TYPES) {

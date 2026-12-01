@@ -21,8 +21,8 @@ function repairNormsys(ws) {
   const shown = cases.slice(0, 5).join("; ") + (cases.length > 5 ? `; and ${cases.length - 5} more` : "");
   return [
     `This workspace is ill-defined: ${cases.length === 1 ? "a normsys modifier has a factor" : `${cases.length} normsys modifiers have factors`} of zero or below (${shown}). ` +
-      `The interpolation between the variations takes the logarithm of these factors, so the model cannot be evaluated as written. ` +
-      `As a fix, each such factor is replaced by ${NORMSYS_FLOOR}, which scales the sample down by a factor of 1000; results depend on this choice.`,
+      `The interpolation between the variations takes the logarithm of these factors, so the model cannot be evaluated. ` +
+      `Each such factor is replaced by ${NORMSYS_FLOOR}, which scales the sample down by a factor of 1000; results depend on this choice.`,
   ];
 }
 

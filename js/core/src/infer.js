@@ -10,7 +10,8 @@ const diagGuess = (model, p) => {
 };
 const stepSize = (model, x, p) => 1e-4 * (model.prefitUnc[p] > 0 ? model.prefitUnc[p] : Math.max(Math.abs(x[p]), 1));
 
-// Maximum likelihood fit with covariance. options.fixed: {index: value} to hold parameters constant.
+// Maximum likelihood fit with covariance. options.init: starting values; options.fixed: {index: value} to hold
+// parameters constant.
 async function fit(model, lik, options = {}, ctx = NO_CTX) {
   const N = model.nPars;
   const fg = lik.value;
@@ -307,7 +308,8 @@ async function ranking(model, lik, base, indices, ctx = NO_CTX) {
 }
 
 // ----- hypothesis tests with the asymptotic formulae (arXiv:1007.1727) -----
-// Returns a function mu -> {cls, clsb, clb, expected[5] for (-2..+2 sigma), q, qAsimov}.
+// Returns a function mu -> {mu, cls, clsb, clb, expected[5] for (-2..+2 sigma), q, qAsimov, tilde (whether the
+// test statistic is the one for a POI bounded at zero)}.
 function tester(model, lik, base) {
   const poi = model.poiIndex;
   const tilde = model.lower[poi] === 0;
@@ -372,7 +374,7 @@ async function limit(model, lik, base, options = {}, ctx = NO_CTX) {
   }
   const results = [];
   for (let i = 0; i < values.length; i++) {
-    await ctx.tick({ done: i, total: values.length, label: "limit: scanning the signal strength" });
+    await ctx.tick({ done: i, total: values.length, label: "limit: scanning the parameter of interest" });
     results.push(test(values[i]));
   }
   const curves = [(r) => r.cls, 0, 1, 2, 3, 4].map((c) => (typeof c === "number" ? (r) => r.expected[c] : c));

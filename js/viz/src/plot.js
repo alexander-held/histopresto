@@ -280,8 +280,7 @@ A.legend = function () {
   return this;
 };
 
-// marks are declared before the layout is known: declaring one only registers its legend entry,
-// the SVG is produced by calling the method again at render time
+// declaring a mark only registers its legend entry; the SVG is produced by calling the method again at render time
 for (const name of ["line", "steps", "band", "rect", "paths", "points", "hline", "vline", "vspan", "text"]) {
   const make = A[name];
   A[name] = function (...args) {

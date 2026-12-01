@@ -1,6 +1,6 @@
 """Statistical inference with a HistFactory model: fits, scans, ranking, limits, significance, yields.
 
-Same procedures as fitter/js/infer.js; the minimiser and the second derivatives run in the C kernel.
+Same procedures as js/core/src/infer.js; the minimiser and the second derivatives run in the C kernel.
 """
 
 import copy
@@ -52,6 +52,7 @@ def minimize(lik, x0, free, C=None, diag=None, tol=1e-7, max_iter=0):
 
 def hessian(lik, x, idx, steps, *, group=None):
     """second derivatives of lik with respect to the parameters in idx, from central differences of the gradient
+    (one-sided where the model is not defined on the other side)
 
     group: flags per entry of idx for parameters without mixed second derivatives with each other; these are
     shifted all at once, which takes two likelihood calls for all of them instead of two each.
@@ -212,7 +213,7 @@ def conditional(model, lik, base, index, value, init=None):
         inside = where >= 0 if cov is not None else np.zeros(n, dtype=bool)
         w = where[inside]
         rows = np.arange(n)
-        # gain: shift of the free parameters in the covariance matrix per unit shift of the held ones; C: covariance of the free ones given the held ones
+        # gain: shift of the free parameters per unit shift of the held ones; C: covariance of the free ones given the held ones
         gain = None
         C = np.zeros((n, n))
         C[rows[~inside], rows[~inside]] = _diag_guess(model, free[~inside])
@@ -373,7 +374,8 @@ def _asimov(model, lik, base, mu):
 def tester(model, lik, base):
     """Hypothesis tests with the asymptotic formulae (arXiv:1007.1727).
 
-    Returns a function mu -> cls, clsb, clb, expected[5] for (-2..+2 sigma), q, q_asimov.
+    Returns a function mu -> mu, cls, clsb, clb, expected[5] for (-2..+2 sigma), q, q_asimov, tilde (whether the
+    test statistic is the one for a POI bounded at zero).
     """
     poi = model.poi_index
     tilde = model.lower[poi] == 0

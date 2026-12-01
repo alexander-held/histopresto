@@ -145,7 +145,7 @@ async function fit() {
   render();
 }
 
-// ----- jobs started from the views (or from the address bar: ?run=limit,significance,ranking,scan) -----
+// ----- jobs started from the views (or from the address bar: ?run=limit,significance,ranking,scan,scan2d) -----
 App.scanRange = function (index) {
   const { summary: s, fit: f } = App.state;
   const p = s.params[index];
