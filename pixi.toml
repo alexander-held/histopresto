@@ -20,7 +20,7 @@ pyhf = ">=0.8, <0.9"
 iminuit = ">=2.33.0, <3"
 
 [tasks]
-npm-install = { cmd = "npm install", inputs = ["package.json", "js/*/package.json"], outputs = ["node_modules/.package-lock.json"] }
+npm-install = { cmd = "npm install", inputs = ["package.json", "package-lock.json", "js/*/package.json"], outputs = ["node_modules/.package-lock.json"] }
 test-js = { cmd = "npm test", depends-on = ["npm-install"] }
 test-py = { cmd = "pytest tests/python tests/cross", depends-on = ["npm-install"] }
 test = { depends-on = ["test-js", "test-py"] }
