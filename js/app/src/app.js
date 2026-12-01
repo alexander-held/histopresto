@@ -1,5 +1,5 @@
 // Page logic: loading a workspace, running jobs, tabs. The views register themselves with App.view().
-import { esc, fmt, num, yieldFmt, layoutKey } from "@histopresto/viz";
+import { esc, fmt, num, layoutKey } from "@histopresto/viz";
 import { Engine, CANCELLED } from "./engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -7,7 +7,7 @@ const duration = (s) => (s < 1 ? `${Math.max(1, Math.round(1000 * s))} ms` : `${
 const SLOTS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)", "var(--s7)"];
 
 const App = {
-  $, esc, fmt, num, yieldFmt, duration,
+  duration,
   views: [],
   state: null,
   current: "model",
@@ -218,7 +218,6 @@ function render() {
   view.render(container, App.state);
   for (const b of container.querySelectorAll("[data-job]")) b.disabled = App.busy;
 }
-App.render = render;
 
 // small helpers for the views
 App.toolbar = (html) => `<div class="toolbar">${html}</div>`;

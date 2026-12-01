@@ -189,10 +189,9 @@ function Model(ws, measurementIndex = 0, options = {}) {
       }
     }
     const user = userConfig[name] || {};
-    const take = (key, userKey, wrap) => {
+    const take = (key, userKey) => {
       if (user[userKey] === undefined) return;
-      let v = user[userKey];
-      if (wrap) v = v.map((x) => x);
+      const v = user[userKey];
       if (set[key] === undefined) throw new Error(`Parameter "${name}" does not use the "${userKey}" setting.`);
       if (!Array.isArray(v) || v.length !== set.n) {
         throw new Error(`Parameter "${name}": "${userKey}" needs ${set.n} value${set.n === 1 ? "" : "s"}.`);
@@ -325,7 +324,6 @@ function Model(ws, measurementIndex = 0, options = {}) {
       }
       const block = {
         id: this.blocks.length,
-        channel: ci,
         sample: si,
         offset: ch.offset,
         n,

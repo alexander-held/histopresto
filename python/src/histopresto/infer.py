@@ -23,24 +23,10 @@ def linspace(a, b, n):
     return [a if n == 1 else a + ((b - a) * i) / (n - 1) for i in range(n)]
 
 
-def interval(x, y, level=1):
-    """minimum of y(x) and the points around it where y has risen by `level`"""
+def interval(x, y):
+    """lowest point of y(x)"""
     i = min(range(len(y)), key=lambda k: y[k])
-    y0 = y[i]
-
-    def cross(a, b):
-        return x[a] + ((level - (y[a] - y0)) / (y[b] - y[a])) * (x[b] - x[a])
-
-    lo = hi = math.nan
-    for k in range(i, 0, -1):
-        if y[k - 1] - y0 >= level:
-            lo = cross(k, k - 1)
-            break
-    for k in range(i, len(x) - 1):
-        if y[k + 1] - y0 >= level:
-            hi = cross(k, k + 1)
-            break
-    return SimpleNamespace(min=x[i], lo=lo, hi=hi, index=i)
+    return SimpleNamespace(min=x[i], index=i)
 
 
 def minimize(lik, x0, free, C=None, diag=None, tol=1e-7, max_iter=0):
@@ -287,7 +273,7 @@ def scan(model, lik, base, index, values, neighbours=False):
             fits[i] = lower(fits[i], fits[i - step].pars, values[i])
     refits = sum(r.twice_nll < f - 1e-6 for r, f in zip(fits, first))
     out = [r.twice_nll - base.twice_nll for r in fits]
-    iv = interval(values, out, 1)
+    iv = interval(values, out)
     # measured from the fit result, or from the lowest point of the scan should that lie below it
     ref = min(out[iv.index], 0.0)
     last = len(values) - 1

@@ -212,7 +212,7 @@ async function scan(model, lik, base, index, values, { neighbours = false } = {}
   }
   const refits = fits.filter((r, i) => r.twiceNll < first[i] - 1e-6).length;
   const out = fits.map((r) => r.twiceNll - base.twiceNll);
-  const iv = interval(values, out, 1);
+  const iv = interval(values, out);
   // measured from the fit result, or from the lowest point of the scan should that lie below it
   const ref = Math.min(out[iv.index], 0);
   const last = values.length - 1;
