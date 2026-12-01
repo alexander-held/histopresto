@@ -39,7 +39,7 @@ test("grouped parameters of a function", () => {
 test("lone gammas of a model", async () => {
   const model = new Model(parseWorkspace(read("tests/cross/lone_gammas.json")), 0);
   // stat_B and shape_B share their bins, k is also a normfactor
-  assert.deepEqual(model.names.filter((_, p) => model.loneGamma[p]), ["stat_A[0]", "stat_A[1]", "stat_A[2]"]);
+  assert.deepEqual(model.names.filter((_, p) => model.loneGamma[p]).sort(), ["free_E[0]", "free_E[1]", "shape_D[0]", "shape_D[1]", "stat_A[0]", "stat_A[1]", "stat_A[2]"]);
   for (const file of ["tests/cross/lone_gammas.json", "js/app/examples/search.json", "tests/reference/workspaces/large.json", "tests/reference/workspaces/everything.json"]) {
     const m = new Model(parseWorkspace(read(file)), 0);
     const lik = m.likelihood(m.observed);

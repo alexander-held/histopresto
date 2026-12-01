@@ -28,12 +28,31 @@
         {"name": "background", "data": [30], "modifiers": [
           {"name": "k", "type": "shapefactor", "data": null}]}
       ]
+    },
+    {
+      "name": "D",
+      "samples": [
+        {"name": "background", "data": [40, 35], "modifiers": [
+          {"name": "shape_D", "type": "shapesys", "data": [4, 5]},
+          {"name": "sys", "type": "normsys", "data": {"hi": 1.08, "lo": 0.92}}]}
+      ]
+    },
+    {
+      "name": "E",
+      "samples": [
+        {"name": "background", "data": [60, 50], "modifiers": [
+          {"name": "free_E", "type": "shapefactor", "data": null}]},
+        {"name": "other", "data": [6, 4], "modifiers": [
+          {"name": "free_E", "type": "shapefactor", "data": null}]}
+      ]
     }
   ],
   "observations": [
     {"name": "A", "data": [58, 45, 36]},
     {"name": "B", "data": [22, 24]},
-    {"name": "C", "data": [33]}
+    {"name": "C", "data": [33]},
+    {"name": "D", "data": [43, 31]},
+    {"name": "E", "data": [70, 49]}
   ],
   "measurements": [{"name": "meas", "config": {"poi": "mu", "parameters": []}}],
   "version": "1.0.0"
