@@ -205,7 +205,7 @@ function Model(ws, measurementIndex = 0, options = {}) {
     take("sigmas", "sigmas");
     take("factors", "factors");
     if (typeof user.fixed === "boolean") set.fixed = new Array(set.n).fill(user.fixed);
-    if (set.init === null || set.bounds === null || set.aux === null || set.sigmas === null) {
+    if (set.init[0] === null || set.bounds[0] === null || set.aux === null || set.sigmas === null) {
       throw new Error(`The luminosity parameter "${name}" needs inits, bounds, auxdata and sigmas in the measurement's parameter configuration.`);
     }
     set.name = name;

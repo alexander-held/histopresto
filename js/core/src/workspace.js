@@ -23,6 +23,12 @@ function parseWorkspace(input) {
     throw new Error('This does not look like a pyhf workspace: there is no "observations" list. Model-only specifications without data are not supported.');
   }
 
+  // bins of the first sample of a channel
+  const firstData = (channel) => {
+    const first = Array.isArray(channel.samples) ? channel.samples[0] : null;
+    return first && Array.isArray(first.data) ? first.data : [];
+  };
+
   const seenChannels = new Set();
   for (const channel of ws.channels) {
     const cn = channel && channel.name;
@@ -36,7 +42,7 @@ function parseWorkspace(input) {
       bad(`channel "${cn}" has no samples`);
       continue;
     }
-    const nBins = Array.isArray(channel.samples[0].data) ? channel.samples[0].data.length : 0;
+    const nBins = firstData(channel).length;
     const seenSamples = new Set();
     for (const sample of channel.samples) {
       const sn = sample && sample.name;
@@ -80,9 +86,9 @@ function parseWorkspace(input) {
     else observations[obs.name] = obs.data;
   }
   for (const channel of ws.channels) {
-    if (typeof channel.name !== "string" || !Array.isArray(channel.samples) || !channel.samples[0]) continue;
+    if (!channel || typeof channel.name !== "string" || !Array.isArray(channel.samples) || channel.samples.length === 0) continue;
     const obs = observations[channel.name];
-    const nBins = (channel.samples[0].data || []).length;
+    const nBins = firstData(channel).length;
     if (!obs) bad(`there is no observation for channel "${channel.name}"`);
     else if (obs.length !== nBins) bad(`the observation for channel "${channel.name}" has ${obs.length} bins, the samples have ${nBins}`);
   }
