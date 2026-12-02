@@ -25,12 +25,12 @@ const rows = parameters.map((p) => ({ name: p.name, value: p.value, unc: p.unc, 
 drawPulls(document.getElementById("pulls"), rows);
 ```
 
-## Colours
+## Colors
 
 Figures refer to CSS custom properties, so they follow the page (including a dark scheme). The page
 has to define:
 
-`--ink`, `--ink-2`, `--grey`, `--axis`, `--grid`, `--plot-bg`, `--mid`, `--band-1`, `--band-2`,
+`--ink`, `--ink-2`, `--gray`, `--axis`, `--grid`, `--plot-bg`, `--mid`, `--band-1`, `--band-2`,
 `--rank-up`, `--rank-down`, `--s1`, `--s2`, `--s8`
 
 `js/app/style.css` has a light and a dark set of values, and the styles for `.figure` and the

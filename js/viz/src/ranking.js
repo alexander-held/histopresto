@@ -32,8 +32,8 @@ function drawRanking(container, rows, poiName) {
   });
   b.legend();
   const pulls = fig.overlay(b, { xlim: [-2, 2], xlabel: "pull: (θ̂ − θ_{0}) / Δθ", xticks: [-2, -1, 0, 1, 2], yticks: [] });
-  pulls.vline(-1, { color: "var(--grey)", dash: "2 4" });
-  pulls.vline(1, { color: "var(--grey)", dash: "2 4" });
+  pulls.vline(-1, { color: "var(--gray)", dash: "2 4" });
+  pulls.vline(1, { color: "var(--gray)", dash: "2 4" });
   pulls.vline(0, { color: "var(--ink)", dash: "5 4" });
   const constrained = rows.map((r, k) => ({ r, k })).filter(({ r }) => r.pull);
   pulls.points(constrained.map(({ r }) => r.pull.pull), constrained.map(({ k }) => -k), { color: "var(--ink)", size: 4, xerr: constrained.map(({ r }) => r.pull.err), errWidth: 2 });

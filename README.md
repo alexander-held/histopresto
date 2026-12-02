@@ -7,7 +7,7 @@
 
 Fast fits of HistFactory models (pyhf workspaces), in JavaScript and in Python with a C kernel.
 Both implementations use the same algorithm: sparse per-sample evaluation of the model, an analytic
-gradient, a quasi-Newton minimiser with box bounds, and the covariance from finite differences of
+gradient, a quasi-Newton minimizer with box bounds, and the covariance from finite differences of
 the gradient. They agree with each other to rounding and are tested against pyhf.
 
 **[Try it in the browser](https://alexander-held.github.io/histopresto/)**: load a pyhf workspace
@@ -15,7 +15,7 @@ and fit it.
 
 | Layer | Where | What |
 |---|---|---|
-| Core | `js/core` (`@histopresto/core`), `python` (`histopresto`) | workspace parsing, model, likelihood and gradient, minimisation, fits, scans, ranking, CLs limits, significance, yields |
+| Core | `js/core` (`@histopresto/core`), `python` (`histopresto`) | workspace parsing, model, likelihood and gradient, minimization, fits, scans, ranking, CLs limits, significance, yields |
 | Visualization | `js/viz` (`@histopresto/viz`) | SVG figures: pulls, correlations, ranking, data/MC, likelihood scans of one and two parameters with 68.3% and 95% regions, CLs scan |
 | Website | `js/app` | static page that fits a workspace in the browser and shows all of the above |
 | Tests | `tests` | both cores against reference numbers from pyhf, and against each other |
@@ -109,8 +109,8 @@ jax: `pixi run -e purefunc-ref reference-purefunc`.
   reported as not converged, and uncertainties, ranking and bands are unreliable.
 - `infer.conditional` (used by scans, ranking, limits and significance) has no final Newton step, so
   on models with several hundred parameters it can stop slightly above the minimum.
-- A scan point can stop in a local minimum when the likelihood has several. `infer.scan(..., neighbours=True)`
-  (JS: `{ neighbours: true }`, app: "refit from neighbours") fits each point again from its neighbours'
+- A scan point can stop in a local minimum when the likelihood has several. `infer.scan(..., neighbors=True)`
+  (JS: `{ neighbors: true }`, app: "refit from neighbors") fits each point again from its neighbors'
   solutions and keeps the lower result, at three fits per point instead of one. It only finds a
   minimum that some point of the scan reached, so the result can depend on the scan range. `scan2d`
   has no such option.

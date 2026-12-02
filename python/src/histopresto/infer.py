@@ -1,6 +1,6 @@
 """Statistical inference with a HistFactory model: fits, scans, ranking, limits, significance, yields.
 
-Same procedures as js/core/src/infer.js; the minimiser and the second derivatives run in the C kernel.
+Same procedures as js/core/src/infer.js; the minimizer and the second derivatives run in the C kernel.
 """
 
 import copy
@@ -30,7 +30,7 @@ def interval(x, y):
 
 
 def minimize(lik, x0, free, C=None, diag=None, tol=1e-7, max_iter=0):
-    """Quasi-Newton minimisation of lik over the parameters in free, within the model's bounds."""
+    """Quasi-Newton minimization of lik over the parameters in free, within the model's bounds."""
     model = lik.model
     n = len(free)
     x0 = np.ascontiguousarray(x0, dtype=np.float64)
@@ -248,7 +248,7 @@ LEVELS = {
 }
 
 
-def scan(model, lik, base, index, values, neighbours=False):
+def scan(model, lik, base, index, values, neighbors=False):
     """Profile likelihood scan of one parameter.
 
     intervals: for each confidence level (cl, level, ranges), where ranges lists the (from, to)
@@ -256,8 +256,8 @@ def scan(model, lik, base, index, values, neighbours=False):
     the ends refined by further fits. An end is infinite if the curve is still below the level at the
     end of the scan.
 
-    A fit can stop in a local minimum that the fit of a neighbouring point avoided. With neighbours,
-    each point is fitted again from the solutions of its neighbours, going up and then down, and the
+    A fit can stop in a local minimum that the fit of a neighboring point avoided. With neighbors,
+    each point is fitted again from the solutions of its neighbors, going up and then down, and the
     lower result is kept: three fits per point instead of one. refits: number of points that ended
     lower than their first fit.
     """
@@ -269,7 +269,7 @@ def scan(model, lik, base, index, values, neighbours=False):
 
     fits = [conditional(model, lik, base, index, v) for v in values]
     first = [r.twice_nll for r in fits]
-    for step in (1, -1) if neighbours else ():
+    for step in (1, -1) if neighbors else ():
         for i in range(1, len(values)) if step == 1 else range(len(values) - 2, -1, -1):
             fits[i] = lower(fits[i], fits[i - step].pars, values[i])
     refits = sum(r.twice_nll < f - 1e-6 for r, f in zip(fits, first))
@@ -283,7 +283,7 @@ def scan(model, lik, base, index, values, neighbours=False):
         return math.sqrt(max(y, 0.0))
 
     def crossing(level, k, step):
-        """where the curve crosses the level between scan point k (below it) and its neighbour (above it)"""
+        """where the curve crosses the level between scan point k (below it) and its neighbor (above it)"""
         a = (values[k], out[k] - ref, fits[k].pars)
         b = (values[k + step], out[k + step] - ref, fits[k + step].pars)
         if not math.isfinite(b[1]):
@@ -293,7 +293,7 @@ def scan(model, lik, base, index, values, neighbours=False):
         for _ in range(8):
             x = a[0] + ((root(level) - root(a[1])) / (root(b[1]) - root(a[1]))) * (b[0] - a[0])
             # from the solutions at both ends, which may be different minima
-            if neighbours:
+            if neighbors:
                 r = lower(conditional(model, lik, base, index, x, init=a[2]), b[2], x)
             else:
                 r = conditional(model, lik, base, index, x)

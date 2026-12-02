@@ -1,7 +1,7 @@
 :root {
   color-scheme: light dark;
 
-  /* page chrome: neutral, so that colour is reserved for the data */
+  /* page chrome: neutral, so that color is reserved for the data */
   --page: #ffffff;
   --surface: #ffffff;
   --raised: #f6f5f1;
@@ -16,7 +16,7 @@
   --accent: #2b2a27;
   --on-accent: #ffffff;
 
-  /* data: eight categorical slots in fixed order, grey for everything folded into "other" */
+  /* data: eight categorical slots in fixed order, gray for everything folded into "other" */
   --s1: #2a78d6;
   --s2: #eb6834;
   --s3: #1baf7a;
@@ -27,7 +27,7 @@
   --s8: #e34948;
   --other: #a9a89e;
   --mid: #f0efec;
-  --grey: #898781;
+  --gray: #898781;
   --band-1: #74d174;
   --band-2: #ffe773;
   --rank-up: #1c5cab;

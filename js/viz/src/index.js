@@ -1,5 +1,5 @@
 // Figures for HistFactory fit results, drawn as SVG into a DOM element. They take plain numbers and
-// names, not objects of @histopresto/core. Colours are CSS custom properties that the page defines (see ../README.md).
+// names, not objects of @histopresto/core. Colors are CSS custom properties that the page defines (see ../README.md).
 export * as plot from "./plot.js";
 export { layoutKey } from "./plot.js";
 export { esc, fmt, num, yieldFmt, short, percent } from "./format.js";

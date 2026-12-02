@@ -100,8 +100,8 @@ J.fit = async function (s, args, ctx) {
 J.ranking = async (s, args, ctx) => infer.ranking(s.model, s.lik, s.base, args.indices, ctx);
 J.scan = async (s, args, ctx) => {
   const watch = stopwatch(ctx);
-  const r = await infer.scan(s.model, s.lik, s.base, args.index, num.linspace(args.lo, args.hi, args.points), { neighbours: args.neighbours }, watch);
-  return { ...r, neighbours: args.neighbours, seconds: watch.seconds() };
+  const r = await infer.scan(s.model, s.lik, s.base, args.index, num.linspace(args.lo, args.hi, args.points), { neighbors: args.neighbors }, watch);
+  return { ...r, neighbors: args.neighbors, seconds: watch.seconds() };
 };
 J.scan2d = async (s, args, ctx) => {
   const watch = stopwatch(ctx);
@@ -111,7 +111,7 @@ J.scan2d = async (s, args, ctx) => {
 J.limit = async (s, args, ctx) => infer.limit(s.model, s.lik, s.base, args, ctx);
 J.significance = async (s, args, ctx) => infer.significance(s.model, s.lik, s.base, ctx);
 
-const CANCELLED = "cancelled";
+const CANCELED = "canceled";
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 if (inWorker) {
@@ -128,7 +128,7 @@ if (inWorker) {
       tick: async (info) => {
         self.postMessage({ id, progress: info });
         await pause();
-        if (cancel) throw new Error(CANCELLED);
+        if (cancel) throw new Error(CANCELED);
       },
     };
     try {
@@ -188,7 +188,7 @@ Engine.prototype._local = async function (job, args, onProgress) {
           setTimeout(resolve, 0);
         });
       });
-      if (this.cancelFlag) throw new Error(CANCELLED);
+      if (this.cancelFlag) throw new Error(CANCELED);
     },
   };
   return J[job](this.session, args, ctx);
@@ -210,4 +210,4 @@ Engine.prototype.cancel = function () {
   else this.cancelFlag = true;
 };
 
-export { Engine, CANCELLED };
+export { Engine, CANCELED };

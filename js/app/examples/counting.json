@@ -31,7 +31,7 @@
      ],
      "modifiers": [
       {
-       "name": "background_normalisation",
+       "name": "background_normalization",
        "type": "normsys",
        "data": {
         "hi": 1.12,

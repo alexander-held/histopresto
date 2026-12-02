@@ -1,7 +1,7 @@
 {
   "name": "@histopresto/core",
   "version": "0.1.0",
-  "description": "HistFactory statistical model: likelihood with analytic gradient, minimisation and inference",
+  "description": "HistFactory statistical model: likelihood with analytic gradient, minimization and inference",
   "author": "Alexander Held",
   "license": "MIT",
   "repository": {

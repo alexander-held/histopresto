@@ -1,5 +1,5 @@
 // Small SVG plotting helper: a figure holds several axes, marks are given in data coordinates.
-// Colours are given as CSS values, so figures can follow custom properties of the page (the names used are listed in js/viz/README.md).
+// Colors are given as CSS values, so figures can follow custom properties of the page (the names used are listed in js/viz/README.md).
 
 import { esc } from "./format.js";
 
@@ -321,8 +321,8 @@ A._render = function () {
   const { x0, y0, w, h } = this;
   const size = 12.5;
   const [bx, , bw] = this.box || [x0, 0, w];
-  // text centred on the plot area, moved inwards (and shrunk) if it would leave the panel
-  const centred = (str, y, fontSize, bold, min) => {
+  // text centered on the plot area, moved inwards (and shrunk) if it would leave the panel
+  const centered = (str, y, fontSize, bold, min) => {
     const fs = fitted(str, fontSize, bw - 8, bold, min);
     const half = textWidth(str, fs, bold) / 2;
     const cx = Math.min(Math.max(x0 + w / 2, bx + half + 4), bx + bw - half - 4);
@@ -355,7 +355,7 @@ A._render = function () {
     svg += `<line x1="${r2(x)}" x2="${r2(x)}" y1="${ya}" y2="${ya + (top ? -5 : 5)}" stroke="var(--axis)"/>`;
     svg += `<text x="${r2(x)}" y="${ya + (top ? -9 : 19)}" text-anchor="middle" font-size="${size}" fill="var(--ink-2)">${rich(t.label, size)}</text>`;
   }
-  if (o.xlabel) svg += centred(o.xlabel, top ? y0 - 28 : y0 + h + 41, 13.5, false, 10.5);
+  if (o.xlabel) svg += centered(o.xlabel, top ? y0 - 28 : y0 + h + 41, 13.5, false, 10.5);
   if (!o.overlay) {
     for (const t of yt) {
       const y = this.py(t.v);
@@ -368,7 +368,7 @@ A._render = function () {
       const fs = fitted(o.ylabel, 13.5, h, false, 10.5);
       svg += `<text transform="translate(${lx} ${y0 + h / 2}) rotate(-90)" text-anchor="middle" font-size="${r2(fs)}" fill="var(--ink)">${rich(o.ylabel, fs)}</text>`;
     }
-    if (o.title) svg += centred(o.title, this.by + 21, 14.5, true, 11);
+    if (o.title) svg += centered(o.title, this.by + 21, 14.5, true, 11);
     svg += this._legendSvg();
   }
   return svg;

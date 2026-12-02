@@ -31,7 +31,7 @@ App.view({
       `<div class="figure" id="rank-figure" style="max-width: 900px"></div>` +
       `<p class="note">Impact on ${esc(s.poiName)} when a nuisance parameter is moved by its pre-fit (outlined) or post-fit (filled) uncertainty. ` +
       (missing.length
-        ? `${missing.length === rows.length ? "These are" : `${missing.length} of these are`} estimates from the covariance matrix of the fit (symmetric by construction); the refit holds each parameter at the shifted value and minimises again.`
+        ? `${missing.length === rows.length ? "These are" : `${missing.length} of these are`} estimates from the covariance matrix of the fit (symmetric by construction); the refit holds each parameter at the shifted value and minimizes again.`
         : `Each parameter was held at the shifted value and the fit repeated.`) +
       `</p>`;
     container.querySelector("#rank-run").onclick = () => App.actions.ranking(missing);
@@ -67,21 +67,21 @@ function renderScan1d(container, state) {
         `<label>from <input id="scan-lo" type="number" step="any" value="${rounded(lo)}"></label>` +
         `<label>to <input id="scan-hi" type="number" step="any" value="${rounded(hi)}"></label>` +
         `<label>points <input id="scan-n" type="number" min="3" max="201" step="1" value="${done ? done.values.length : 25}"></label>` +
-        `<label title="Fit each point again from the solutions of its neighbours and keep the lower result. Slower, for likelihoods with several minima."><input id="scan-neighbours" type="checkbox"${(done ? done.neighbours : App.ui("scan.neighbours", false)) ? " checked" : ""}> refit from neighbours</label>` +
+        `<label title="Fit each point again from the solutions of its neighbors and keep the lower result. Slower, for likelihoods with several minima."><input id="scan-neighbors" type="checkbox"${(done ? done.neighbors : App.ui("scan.neighbors", false)) ? " checked" : ""}> refit from neighbors</label>` +
         `<button id="scan-run" class="primary" data-job>Scan</button>`
     ) +
-    (done ? `<div class="figure" id="scan-figure" style="max-width: 760px"></div><div id="scan-text"></div>` : `<p class="empty">The scan fixes ${esc(p.name)} at each value in turn and minimises over all other parameters.</p>`);
+    (done ? `<div class="figure" id="scan-figure" style="max-width: 760px"></div><div id="scan-text"></div>` : `<p class="empty">The scan fixes ${esc(p.name)} at each value in turn and minimizes over all other parameters.</p>`);
   container.querySelector("#scan-run").onclick = () => {
     const [a, b, n] = inputs(container, "scan-lo", "scan-hi", "scan-n");
-    if (a < b && Math.round(n) >= 3) App.actions.scan(index, a, b, Math.round(n), container.querySelector("#scan-neighbours").checked);
+    if (a < b && Math.round(n) >= 3) App.actions.scan(index, a, b, Math.round(n), container.querySelector("#scan-neighbors").checked);
   };
   if (!done) return;
 
   drawScan(container.querySelector("#scan-figure"), done, { name: p.name, best: f.pars[index], unc: f.unc[index] });
   // intervals are quoted around the fit result, or around the lowest scan point if that lies below it
-  const centre = done.reference < -1e-3 ? done.interval.min : f.pars[index];
+  const center = done.reference < -1e-3 ? done.interval.min : f.pars[index];
   const end = (v) => (Number.isFinite(v) ? num(v) : "?");
-  const side = (v, sign) => (Number.isFinite(v) ? `${sign}${num(Math.abs(v - centre))}` : `${sign}?`);
+  const side = (v, sign) => (Number.isFinite(v) ? `${sign}${num(Math.abs(v - center))}` : `${sign}?`);
   const openEnded = done.intervals.some((iv) => iv.ranges.some((r) => !r.every(Number.isFinite)));
   const split = done.intervals.some((iv) => iv.ranges.length > 1);
   // one row per range; the distances to the central value are given for the range that contains it
@@ -89,18 +89,18 @@ function renderScan1d(container, state) {
     const head = (k) => (k ? `<td></td><td></td>` : `<td>${percent(iv.cl)}</td><td class="num">${fmt(iv.level)}</td>`);
     if (!iv.ranges.length) return `<tr>${head(0)}<td class="dim" colspan="3">no scan point inside</td></tr>`;
     return iv.ranges
-      .map(([lo, hi], k) => `<tr>${head(k)}<td class="num"><b>${end(lo)}</b></td><td class="num"><b>${end(hi)}</b></td><td class="num">${lo <= centre && centre <= hi ? `${side(lo, "−")} / ${side(hi, "+")}` : ""}</td></tr>`)
+      .map(([lo, hi], k) => `<tr>${head(k)}<td class="num"><b>${end(lo)}</b></td><td class="num"><b>${end(hi)}</b></td><td class="num">${lo <= center && center <= hi ? `${side(lo, "−")} / ${side(hi, "+")}` : ""}</td></tr>`)
       .join("");
   };
   container.querySelector("#scan-text").innerHTML =
-    `<div class="results"><table class="data"><tr><th>confidence interval for ${esc(p.name)}</th><th class="num">−2 Δln <i>L</i></th><th class="num">from</th><th class="num">to</th><th class="num">around ${num(centre)}</th></tr>` +
+    `<div class="results"><table class="data"><tr><th>confidence interval for ${esc(p.name)}</th><th class="num">−2 Δln <i>L</i></th><th class="num">from</th><th class="num">to</th><th class="num">around ${num(center)}</th></tr>` +
     done.intervals.map(rows).join("") +
     `</table></div>` +
     `<p class="note">The fit gave ${num(f.pars[index])}${f.unc[index] > 0 ? ` ± ${num(f.unc[index], 2)}` : ""}. The ends of the intervals are found with further fits between the scan points.` +
     (split ? ` The likelihood has more than one minimum in the scanned range, so a confidence region can consist of several separate intervals; each is listed on its own row.` : "") +
     (openEnded ? ` A <b>?</b> marks an end outside the scanned range.` : "") +
     lowerPoint(-done.reference) +
-    ` ${done.values.length} scan points in ${App.duration(done.seconds)}${done.neighbours ? `, ${done.refits} of them lower when refitted from a neighbour` : ""}.</p>`;
+    ` ${done.values.length} scan points in ${App.duration(done.seconds)}${done.neighbors ? `, ${done.refits} of them lower when refitted from a neighbor` : ""}.</p>`;
 }
 
 function renderScan2d(container, state) {
@@ -121,7 +121,7 @@ function renderScan2d(container, state) {
   container.innerHTML =
     App.toolbar(dimSwitch(s) + axis("x", ix, done && done.x)) +
     App.toolbar(axis("y", iy, done && done.y) + `<button id="scan-run" class="primary" data-job>Scan</button>`) +
-    (done ? `<div class="figure" id="scan-figure" style="max-width: 640px"></div><p class="note" id="scan-text"></p>` : `<p class="empty">The scan fixes ${esc(names[0])} and ${esc(names[1])} at each point of a grid and minimises over all other parameters: one fit per point.</p>`);
+    (done ? `<div class="figure" id="scan-figure" style="max-width: 640px"></div><p class="note" id="scan-text"></p>` : `<p class="empty">The scan fixes ${esc(names[0])} and ${esc(names[1])} at each point of a grid and minimizes over all other parameters: one fit per point.</p>`);
   container.querySelector("#scan-run").onclick = () => {
     const [xa, xb, xn, ya, yb, yn] = inputs(container, "scan-xlo", "scan-xhi", "scan-xn", "scan-ylo", "scan-yhi", "scan-yn");
     if (xa < xb && ya < yb && Math.round(xn) >= 3 && Math.round(yn) >= 3) App.actions.scan2d([ix, iy], [xa, xb, Math.round(xn)], [ya, yb, Math.round(yn)]);
