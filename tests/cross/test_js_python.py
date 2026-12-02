@@ -16,6 +16,7 @@ WORKSPACES = {
     "counting": REPO / "js/app/examples/counting.json",
     "search": REPO / "js/app/examples/search.json",
     "lone_gammas": REPO / "tests/cross/lone_gammas.json",
+    "poisson_staterror": REPO / "tests/cross/poisson_staterror.json",
     "large": REPO / "tests/reference/workspaces/large.json",
     "purefunc": REPO / "tests/reference/workspaces/purefunc.json",
     "purefunc_mixed": REPO / "tests/reference/workspaces/purefunc_mixed.json",

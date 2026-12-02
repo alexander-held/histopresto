@@ -133,18 +133,33 @@ def parse_workspace(source):
             if not ok or not isinstance(b.get("expression"), str) or not isinstance(b.get("language"), str):
                 bad('a binding needs a list of "names", an "expression" and a "language"')
 
+    # constraint of staterror modifiers by name, "gaussian" (as in pyhf, the default) or "poisson"
+    staterror_constraints = ws.get("staterror_constraints", {})
+    if not isinstance(staterror_constraints, dict):
+        bad('"staterror_constraints" is not an object')
+    else:
+        for name, kind in staterror_constraints.items():
+            if kind not in ("gaussian", "poisson"):
+                bad(f'the staterror constraint of "{name}" is neither "gaussian" nor "poisson"')
+
     if problems:
         shown = [f"• {p}" for p in problems[:8]]
         if len(problems) > 8:
             shown.append(f"• … and {len(problems) - 8} more")
         raise ValueError("The workspace has problems:\n" + "\n".join(shown))
-    return {"channels": ws["channels"], "observations": observations, "measurements": measurements, "bindings": bindings}
+    return {
+        "channels": ws["channels"],
+        "observations": observations,
+        "measurements": measurements,
+        "bindings": bindings,
+        "staterror_constraints": staterror_constraints,
+    }
 
 
 def combine_workspaces(parts):
     """Combines parsed workspaces into one, like pyhf's Workspace.combine: every channel may be in one workspace only.
 
-    Measurements with the same name are merged, as are identical bindings; where workspaces configure a parameter
+    Measurements with the same name are merged, as are identical bindings and staterror constraints; where workspaces configure a parameter
     or the POI differently, the first one counts and a note says so. Measurements that set nothing are left out
     if there are others (parse_workspace adds one to a workspace without measurements).
     parts: [{name, workspace}], name is only for messages; returns a workspace like parse_workspace, with a list of notes.
@@ -210,5 +225,25 @@ def combine_workspaces(parts):
             for n in b["names"]:
                 bound[n] = (b, part["name"])
             bindings.append(b)
+    # a staterror modifier that several workspaces use needs the same constraint in all of them
+    constraints = {}  # staterror name -> (constraint, name of the workspace)
+    for part in parts:
+        own = part["workspace"].get("staterror_constraints", {})
+        for channel in part["workspace"]["channels"]:
+            for sample in channel["samples"]:
+                for m in sample["modifiers"]:
+                    if m["type"] != "staterror":
+                        continue
+                    kind = own.get(m["name"], "gaussian")
+                    known = constraints.setdefault(m["name"], (kind, part["name"]))
+                    if known[0] != kind:
+                        raise ValueError(f'The staterror modifier "{m["name"]}" has a {known[0].capitalize()} constraint in {known[1]} and a {kind.capitalize()} constraint in {part["name"]}.')
     measurements = measurements or parts[0]["workspace"]["measurements"]
-    return {"channels": channels, "observations": observations, "measurements": measurements, "bindings": bindings, "notes": notes}
+    return {
+        "channels": channels,
+        "observations": observations,
+        "measurements": measurements,
+        "bindings": bindings,
+        "staterror_constraints": {name: kind for name, (kind, _) in constraints.items()},
+        "notes": notes,
+    }

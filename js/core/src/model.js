@@ -108,15 +108,15 @@ function Model(ws, measurementIndex = 0, options = {}) {
         }
         const fixed = sigmas.map((s) => s === 0);
         stat[name] = { bins };
-        require(name, {
-          kind: "normal",
-          n: bins.length,
-          init: bins.map(() => 1),
-          bounds: bins.map(() => [1e-10, 10]),
-          fixed,
-          aux: bins.map(() => 1),
-          sigmas: sigmas.map((s) => (s === 0 ? 1 : s)),
-        });
+        const req = { n: bins.length, init: bins.map(() => 1), bounds: bins.map(() => [1e-10, 10]), fixed };
+        const constraints = ws.staterror_constraints || {};
+        if (Object.hasOwn(constraints, name) && constraints[name] === "poisson") {
+          // as for shapesys, with the uncertainty of the sum of the samples
+          const factors = sigmas.map((s) => (s === 0 ? 1 : 1 / (s * s)));
+          require(name, { kind: "poisson", ...req, aux: factors, factors });
+        } else {
+          require(name, { kind: "normal", ...req, aux: bins.map(() => 1), sigmas: sigmas.map((s) => (s === 0 ? 1 : s)) });
+        }
       }
       continue;
     }

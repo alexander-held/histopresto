@@ -108,6 +108,23 @@ change): a `purefunc` modifier names a function that a top-level `bindings` list
   and `sqrt exp log ln sin cos tan tanh asin acos atan sinh cosh Abs`.
 - The gradient is exact: reverse-mode differentiation of the compiled expressions.
 
+## Constraint of staterror modifiers
+
+pyhf constrains `staterror` with a Gaussian, HistFactory typically with a Poisson. A top-level
+`staterror_constraints` object, as written by
+[statmodel-converters](https://github.com/alexander-held/statmodel-converters), chooses by modifier
+name; it is not part of the pyhf schema.
+
+```json
+"staterror_constraints": {"staterror_SR": "poisson", "staterror_CR": "gaussian"}
+```
+
+- Modifiers that are not listed have a Gaussian constraint, as in pyhf.
+- The Poisson constraint is that of `shapesys`, with the uncertainty of the sum of the samples that
+  share the modifier: τ = (Σ nominal)² / Σ uncertainty². Such a parameter is configured with
+  `factors` instead of `sigmas` in the measurement.
+- Workspaces can only be combined if they agree on the constraint of the modifiers they share.
+
 ## Development
 
 Everything runs through [pixi](https://pixi.sh), which provides Python, Node.js and a C compiler:
