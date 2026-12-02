@@ -209,7 +209,7 @@ function combineWorkspaces(parts) {
       for (const sample of channel.samples) {
         for (const m of sample.modifiers) {
           if (m.type !== "staterror") continue;
-          const kind = Object.hasOwn(own, m.name) ? own[m.name] : "gaussian";
+          const kind = own[m.name] === "poisson" ? "poisson" : "gaussian";
           if (!constraints.has(m.name)) constraints.set(m.name, { kind, name });
           const known = constraints.get(m.name);
           if (known.kind !== kind) throw new Error(`The staterror modifier "${m.name}" has a ${capital(known.kind)} constraint in ${known.name} and a ${capital(kind)} constraint in ${name}.`);

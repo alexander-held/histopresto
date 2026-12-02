@@ -121,8 +121,9 @@ name; it is not part of the pyhf schema.
 
 - Modifiers that are not listed have a Gaussian constraint, as in pyhf.
 - The Poisson constraint is that of `shapesys`, with the uncertainty of the sum of the samples that
-  share the modifier: τ = (Σ nominal)² / Σ uncertainty². Such a parameter is configured with
-  `factors` instead of `sigmas` in the measurement.
+  share the modifier: τ = (Σ nominal)² / Σ uncertainty². In the measurement, `factors` sets τ
+  for such a parameter instead of `sigmas`; the auxiliary data stays at the original τ unless
+  `auxdata` is given too, so set both.
 - Workspaces can only be combined if they agree on the constraint of the modifiers they share.
 
 ## Development

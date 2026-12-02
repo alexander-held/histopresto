@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { Model, parseWorkspace, combineWorkspaces } from "@histopresto/core";
+import { lgamma } from "../../js/core/src/numerics.js";
 
 const WORKSPACE = fs.readFileSync(new URL("../cross/poisson_staterror.json", import.meta.url), "utf8");
 const build = (ws) => new Model(parseWorkspace(ws), 0);
@@ -62,6 +63,52 @@ test("a Poisson staterror of one sample is a shapesys modifier", () => {
   }
 });
 
+test("two samples with one Poisson staterror: -2 ln L and its gradient, written out", () => {
+  const signal = [5, 6];
+  const background = [50, 40];
+  const observed = [58, 45];
+  const tau = [55 ** 2 / (1 + 25), 46 ** 2 / (4 + 16)];
+  const model = build({
+    channels: [
+      {
+        name: "A",
+        samples: [
+          { name: "signal", data: signal, modifiers: [{ name: "mu", type: "normfactor", data: null }, { name: "g", type: "staterror", data: [1, 2] }] },
+          { name: "background", data: background, modifiers: [{ name: "g", type: "staterror", data: [5, 4] }] },
+        ],
+      },
+    ],
+    observations: [{ name: "A", data: observed }],
+    measurements: [{ name: "meas", config: { poi: "mu", parameters: [] } }],
+    staterror_constraints: { g: "poisson" },
+  });
+  assert.deepEqual(model.names, ["mu", "g[0]", "g[1]"]);
+  assert.deepEqual(Array.from(model.observed), [...observed, ...tau]);
+  const mu = 1.3;
+  const gamma = [0.9, 1.2];
+  let expected = 0;
+  const expectedGrad = [0, 0, 0];
+  for (let b = 0; b < 2; b++) {
+    const rate = gamma[b] * (mu * signal[b] + background[b]);
+    expected += 2 * (rate - observed[b] * Math.log(rate) + lgamma(observed[b] + 1));
+    expected += 2 * (gamma[b] * tau[b] - tau[b] * Math.log(gamma[b] * tau[b]) + lgamma(tau[b] + 1));
+    expectedGrad[0] += 2 * (1 - observed[b] / rate) * gamma[b] * signal[b];
+    expectedGrad[1 + b] = (2 * (1 - observed[b] / rate) * rate) / gamma[b] + 2 * tau[b] * (1 - 1 / gamma[b]);
+  }
+  const grad = new Float64Array(3);
+  close([model.likelihood(model.observed).value(Float64Array.of(mu, ...gamma), grad)], [expected], 1e-13, "-2lnL");
+  close(grad, expectedGrad, 1e-12, "gradient");
+});
+
+test("name shared with a shapesys modifier", () => {
+  // the factors of the two happen to be equal: still not one parameter
+  const ws = changed((w) => {
+    w.channels[2].samples.push({ name: "other", data: [80, 70], modifiers: [{ name: "stat_C", type: "shapesys", data: [8, 10] }] });
+    w.staterror_constraints.stat_C = "poisson";
+  });
+  assert.throws(() => build(ws), /The name "stat_C" is used by modifiers of incompatible types/);
+});
+
 test("settings", () => {
   const configure = (key, constraint = "gaussian") =>
     changed((ws) => {
@@ -71,6 +118,19 @@ test("settings", () => {
   assert.deepEqual(set(build(configure("sigmas")), "stat_C").sigmas, [0.1, 0.2]);
   assert.throws(() => build(configure("factors")), /Parameter "stat_C" does not use the "factors" setting/);
   assert.throws(() => build(configure("sigmas", "poisson")), /Parameter "stat_C" does not use the "sigmas" setting/);
+  // factors and auxiliary data of a Poisson constraint, start values and fixed parameters
+  const model = build(
+    changed((ws) => {
+      ws.staterror_constraints.stat_C = "poisson";
+      ws.measurements[0].config.parameters.push({ name: "stat_C", factors: [25, 16], auxdata: [25, 16], inits: [1.1, 0.9], fixed: true });
+    }),
+  );
+  const p = model.names.indexOf("stat_C[0]");
+  assert.deepEqual(Array.from(model.init.slice(p, p + 2)), [1.1, 0.9]);
+  assert.deepEqual(Array.from(model.fixed.slice(p, p + 2)), [1, 1]);
+  assert.deepEqual(Array.from(model.prefitUnc.slice(p, p + 2)), [0.2, 0.25]);
+  assert.deepEqual(Array.from(model.expectedData(model.init).slice(-2)), [1.1 * 25, 0.9 * 16]);
+  assert.deepEqual(Array.from(model.observed.slice(-2)), [25, 16]);
 });
 
 test("malformed", () => {

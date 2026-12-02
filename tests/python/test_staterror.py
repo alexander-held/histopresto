@@ -3,6 +3,7 @@
 
 import copy
 import json
+import math
 import pathlib
 
 import numpy as np
@@ -80,6 +81,51 @@ def test_same_as_shapesys():
         assert grad_a == pytest.approx(grad_b, rel=1e-10, abs=1e-10)
 
 
+def test_shared_by_samples():
+    """-2 ln L and its gradient for two samples with one Poisson staterror, written out"""
+    signal, background, observed = [5.0, 6.0], [50.0, 40.0], [58, 45]
+    tau = [55**2 / (1 + 25), 46**2 / (4 + 16)]
+    ws = {
+        "channels": [
+            {
+                "name": "A",
+                "samples": [
+                    {"name": "signal", "data": signal, "modifiers": [{"name": "mu", "type": "normfactor", "data": None}, {"name": "g", "type": "staterror", "data": [1, 2]}]},
+                    {"name": "background", "data": background, "modifiers": [{"name": "g", "type": "staterror", "data": [5, 4]}]},
+                ],
+            }
+        ],
+        "observations": [{"name": "A", "data": observed}],
+        "measurements": [{"name": "meas", "config": {"poi": "mu", "parameters": []}}],
+        "staterror_constraints": {"g": "poisson"},
+    }
+    model = build(ws)
+    assert model.names == ["mu", "g[0]", "g[1]"]
+    assert list(model.observed) == observed + tau
+    mu, gamma = 1.3, [0.9, 1.2]
+    expected, expected_grad = 0.0, [0.0, 0.0, 0.0]
+    for b in range(2):
+        rate = gamma[b] * (mu * signal[b] + background[b])
+        expected += 2 * (rate - observed[b] * math.log(rate) + math.lgamma(observed[b] + 1))
+        expected += 2 * (gamma[b] * tau[b] - tau[b] * math.log(gamma[b] * tau[b]) + math.lgamma(tau[b] + 1))
+        expected_grad[0] += 2 * (1 - observed[b] / rate) * gamma[b] * signal[b]
+        expected_grad[1 + b] = 2 * (1 - observed[b] / rate) * rate / gamma[b] + 2 * tau[b] * (1 - 1 / gamma[b])
+    grad = np.zeros(3)
+    assert model.likelihood(model.observed).value(np.array([mu, *gamma]), grad) == pytest.approx(expected, rel=1e-13)
+    assert grad == pytest.approx(expected_grad, rel=1e-12)
+
+
+def test_name_shared_with_shapesys():
+    """the factors of the two happen to be equal: still not one parameter"""
+
+    def change(ws):
+        ws["channels"][2]["samples"].append({"name": "other", "data": [80, 70], "modifiers": [{"name": "stat_C", "type": "shapesys", "data": [8, 10]}]})
+        ws["staterror_constraints"]["stat_C"] = "poisson"
+
+    with pytest.raises(ValueError, match='The name "stat_C" is used by modifiers of incompatible types'):
+        build(changed(change))
+
+
 def test_settings():
     def configure(key):
         return changed(lambda ws: ws["measurements"][0]["config"]["parameters"].append({"name": "stat_C", key: [0.1, 0.2]}))
@@ -91,6 +137,13 @@ def test_settings():
     poisson["measurements"][0]["config"]["parameters"].append({"name": "stat_C", "sigmas": [0.1, 0.2]})
     with pytest.raises(ValueError, match='Parameter "stat_C" does not use the "sigmas" setting'):
         build(poisson)
+    # factors and auxiliary data of a Poisson constraint, start values and fixed parameters
+    poisson["measurements"][0]["config"]["parameters"][-1] = {"name": "stat_C", "factors": [25, 16], "auxdata": [25, 16], "inits": [1.1, 0.9], "fixed": True}
+    model = build(poisson)
+    p = model.names.index("stat_C[0]")
+    assert list(model.init[p : p + 2]) == [1.1, 0.9] and list(model.fixed[p : p + 2]) == [1, 1]
+    assert list(model.prefit_unc[p : p + 2]) == [0.2, 0.25]
+    assert list(model.expected_data(model.init)[-2:]) == [1.1 * 25, 0.9 * 16] and list(model.observed[-2:]) == [25, 16]
 
 
 def test_malformed():
@@ -120,7 +173,7 @@ def test_combined():
     renamed = changed(rename)
     assert histopresto.combine_workspaces([part("A", "a"), part("C", "b", renamed)])["staterror_constraints"] == {"stat_A": "poisson"}
     del renamed["staterror_constraints"]
-    with pytest.raises(ValueError, match='The staterror modifier "stat_A" has a Poisson constraint in a and a Gaussian constraint in b.'):
+    with pytest.raises(ValueError, match='The staterror modifier "stat_A" has a Poisson constraint in a and a Gaussian constraint in b\\.'):
         histopresto.combine_workspaces([part("A", "a"), part("C", "b", renamed)])
     without = changed(lambda ws: ws.pop("staterror_constraints"))
     assert histopresto.combine_workspaces([part("A", "a", without), part("C", "b", renamed)])["staterror_constraints"] == {"stat_A": "gaussian"}
