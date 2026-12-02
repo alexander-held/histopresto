@@ -22,7 +22,7 @@ function drawScan(container, scan, { name, best, unc }) {
     .map((iv, k) => [iv, BANDS[k] || BANDS[1]])
     .reverse()
     .forEach(([iv, fill]) => iv.ranges.forEach(([lo, hi], r) => a.rect(clip(lo), ref, clip(hi), ref + iv.level, { fill, label: r ? null : `${percent(iv.cl)} CI` })));
-  for (const iv of intervals) a.hline(ref + iv.level, { color: "var(--grey)", dash: "2 4" });
+  for (const iv of intervals) a.hline(ref + iv.level, { color: "var(--gray)", dash: "2 4" });
   if (unc > 0) {
     const xs = Array.from({ length: 121 }, (_, i) => x[0] + ((x[x.length - 1] - x[0]) * i) / 120);
     a.line(xs, xs.map((v) => ((v - best) / unc) ** 2), { color: "var(--s2)", dash: true, label: "parabola from the covariance matrix" });

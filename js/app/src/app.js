@@ -1,13 +1,13 @@
 // Page logic: loading a workspace, running jobs, tabs. The views register themselves with App.view().
-import { esc, fmt, num, yieldFmt, layoutKey } from "@histopresto/viz";
-import { Engine, CANCELLED } from "./engine.js";
+import { esc, fmt, num, layoutKey } from "@histopresto/viz";
+import { Engine, CANCELED } from "./engine.js";
 
 const $ = (id) => document.getElementById(id);
 const duration = (s) => (s < 1 ? `${Math.max(1, Math.round(1000 * s))} ms` : `${s.toFixed(s < 10 ? 2 : 1)} s`);
 const SLOTS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)", "var(--s7)"];
 
 const App = {
-  $, esc, fmt, num, yieldFmt, duration,
+  duration,
   views: [],
   state: null,
   current: "model",
@@ -46,7 +46,7 @@ function progress(info) {
   }
   $("progress-label").textContent = (info.label || "") + (info.total ? `  (${info.done + 1} / ${info.total})` : "");
 }
-// run a job in the engine; resolves with the result, or null if it failed or was cancelled
+// run a job in the engine; resolves with the result, or null if it failed or was canceled
 App.run = async function (job, args, label) {
   if (App.busy) return null;
   showError("");
@@ -54,7 +54,7 @@ App.run = async function (job, args, label) {
   try {
     return await App.engine.run(job, args, progress);
   } catch (e) {
-    if (e.message !== CANCELLED) showError(e.message);
+    if (e.message !== CANCELED) showError(e.message);
     return null;
   } finally {
     setBusy(false);
@@ -70,7 +70,7 @@ async function open(state) {
   if (!summary) return;
   state.summary = summary;
   App.state = state;
-  assignColours(summary);
+  assignColors(summary);
   $("loader").classList.add("compact");
   const several = state.sources.length > 1;
   $("files").innerHTML = state.sources
@@ -105,17 +105,17 @@ async function open(state) {
   }
 }
 const pendingActions = (new URLSearchParams(location.search).get("run") || "").split(",").filter(Boolean);
-function assignColours(summary) {
-  // colour follows the sample: backgrounds by size, signal in red, everything past seven backgrounds is "other"
+function assignColors(summary) {
+  // color follows the sample: backgrounds by size, signal in red, everything past seven backgrounds is "other"
   const totals = {};
   for (const ch of summary.prefit.channels) for (const s of ch.samples) totals[s.name] = (totals[s.name] || 0) + s.sum;
   const signal = summary.signalSamples[0];
   const backgrounds = summary.samples.filter((s) => s !== signal).sort((a, b) => totals[b] - totals[a]);
-  const colours = {};
-  backgrounds.forEach((s, i) => (colours[s] = i < SLOTS.length ? SLOTS[i] : null));
-  if (signal) colours[signal] = "var(--s8)";
-  summary.colours = colours;
-  summary.stackOrder = backgrounds.filter((s) => colours[s]).concat(signal ? [signal] : []); // bottom to top, "other" below
+  const colors = {};
+  backgrounds.forEach((s, i) => (colors[s] = i < SLOTS.length ? SLOTS[i] : null));
+  if (signal) colors[signal] = "var(--s8)";
+  summary.colors = colors;
+  summary.stackOrder = backgrounds.filter((s) => colors[s]).concat(signal ? [signal] : []); // bottom to top, "other" below
 }
 
 async function fit() {
@@ -145,7 +145,7 @@ async function fit() {
   render();
 }
 
-// ----- jobs started from the views (or from the address bar: ?run=limit,significance,ranking,scan) -----
+// ----- jobs started from the views (or from the address bar: ?run=limit,significance,ranking,scan,scan2d) -----
 App.scanRange = function (index) {
   const { summary: s, fit: f } = App.state;
   const p = s.params[index];
@@ -185,11 +185,11 @@ App.actions = {
     job("ranking", { indices: indices || App.rankingCandidates().map((r) => r.index).filter((i) => !App.state.exact.has(i)) }, "ranking", (st, r) => {
       for (const row of r) st.exact.set(row.index, row);
     }),
-  scan: (index, lo, hi, points = 25, neighbours = Boolean(App.ui("scan.neighbours", false))) => {
+  scan: (index, lo, hi, points = 25, neighbors = Boolean(App.ui("scan.neighbors", false))) => {
     const s = App.state.summary;
     if (index === undefined) index = Number(App.ui("scan.index", s.poiIndex >= 0 ? s.poiIndex : s.params.findIndex((p) => !p.fixed)));
     if (lo === undefined) [lo, hi] = App.scanRange(index);
-    return job("scan", { index, lo, hi, points, neighbours }, "scan", (st, r) => (st.scan = r));
+    return job("scan", { index, lo, hi, points, neighbors }, "scan", (st, r) => (st.scan = r));
   },
   // x, y: [from, to, points] for the two parameters
   scan2d: (indices, x, y) => {
@@ -218,7 +218,6 @@ function render() {
   view.render(container, App.state);
   for (const b of container.querySelectorAll("[data-job]")) b.disabled = App.busy;
 }
-App.render = render;
 
 // small helpers for the views
 App.toolbar = (html) => `<div class="toolbar">${html}</div>`;

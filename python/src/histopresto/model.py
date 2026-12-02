@@ -354,7 +354,7 @@ class Model:
                 t["blk_n"].append(n)
                 t["blk_cell"].append(cell)
                 t["nominal"].extend(nominal)
-                block = SimpleNamespace(id=len(self.blocks), channel=ci, sample=si, offset=ch.offset, n=n, cell=cell, scal=scal)
+                block = SimpleNamespace(id=len(self.blocks), sample=si, offset=ch.offset, n=n, cell=cell)
                 self.blocks.append(block)
                 self.channel_blocks[ci].append(block)
                 cell += n

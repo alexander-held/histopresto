@@ -1,5 +1,5 @@
 // Numerical kernel of the HistFactory fitter: expected yields, -2 ln L with its gradient,
-// quasi-Newton minimisation with box bounds and second derivatives from gradient differences.
+// quasi-Newton minimization with box bounds and second derivatives from gradient differences.
 // The loops follow js/core/src/model.js, expression.js and minimize.js statement by statement.
 #include <math.h>
 #include <stdint.h>
@@ -322,7 +322,7 @@ double hf_nll(hf_model *m, const double *data, double constant, const double *pa
   return t;
 }
 
-// general inverse by Gauss-Jordan elimination with partial pivoting; A is destroyed, returns 0 if singular
+// general inverse by Gauss-Jordan elimination with partial pivoting; M is destroyed, returns 0 if singular
 static int invert(double *M, double *I, int n) {
   memset(I, 0, sizeof(double) * (size_t)n * (size_t)n);
   for (int i = 0; i < n; i++) I[i * n + i] = 1;
@@ -358,7 +358,7 @@ static int invert(double *M, double *I, int n) {
   return 1;
 }
 
-// Minimises -2 ln L over the parameters listed in free (n of them); the others stay at x0.
+// Minimizes -2 ln L over the parameters listed in free (n of them); the others stay at x0.
 // C0: inverse Hessian guess over the free parameters (n x n) or NULL; diag: fallback diagonal or NULL.
 // tol: estimated distance to the minimum at which to stop; max_iter <= 0 selects 200 + 20 n.
 // Outputs: x, g (all parameters), C (n x n), active (n), f, edm, iterations. Returns 1 if converged.

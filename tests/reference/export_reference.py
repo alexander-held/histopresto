@@ -266,11 +266,10 @@ def ws_purefunc_mixed():
     return spec
 
 
-def ws_random(seed, n_channels, n_samples, n_bins, n_norm, n_shape, staterror=True):
+def ws_random(seed, n_channels, n_samples, n_bins, n_norm, n_shape):
     """workspace with many correlated systematics; data fluctuated around a shifted model"""
     rng = np.random.default_rng(seed)
     channels = []
-    observations = {}
     samples = [f"bkg{k}" for k in range(n_samples - 1)]
     norm_names = [f"norm_{k:03d}" for k in range(n_norm)]
     shape_names = [f"shape_{k:03d}" for k in range(n_shape)]
@@ -299,20 +298,17 @@ def ws_random(seed, n_channels, n_samples, n_bins, n_norm, n_shape, staterror=Tr
                     hi = nominal * (1 + tilt)
                     lo = nominal * (1 - tilt * rng.uniform(0.7, 1.2))
                     mods.append(mod(name, "histosys", {"hi_data": hi.tolist(), "lo_data": lo.tolist()}))
-            if staterror:
-                mods.append(mod(f"staterror_{cname}", "staterror", (nominal * rng.uniform(0.01, 0.06, nb)).tolist()))
+            mods.append(mod(f"staterror_{cname}", "staterror", (nominal * rng.uniform(0.01, 0.06, nb)).tolist()))
             channel_samples.append({"name": sname, "data": nominal.tolist(), "modifiers": mods})
             total += nominal
         signal = signal_fraction * total.sum() * np.exp(-0.5 * ((x - 0.7) / 0.15) ** 2)
         signal = signal / signal.sum() * signal_fraction * total.sum() + 0.01
         mods = [mod("mu", "normfactor"), mod("norm_000", "normsys", {"hi": 1.05, "lo": 0.95})]
-        if staterror:
-            mods.append(mod(f"staterror_{cname}", "staterror", (signal * 0.03).tolist()))
+        mods.append(mod(f"staterror_{cname}", "staterror", (signal * 0.03).tolist()))
         channel_samples.append({"name": "signal", "data": signal.tolist(), "modifiers": mods})
         channels.append({"name": cname, "samples": channel_samples})
-        observations[cname] = None
 
-    spec = workspace(channels, {k: [0.0] * len(c["samples"][0]["data"]) for k, c in zip(observations, channels)})
+    spec = workspace(channels, {c["name"]: [0.0] * len(c["samples"][0]["data"]) for c in channels})
     model = pyhf.Workspace(spec, validate=False).model(validate=False)
     truth = np.array(model.config.suggested_init())
     for i, name in enumerate(model.config.par_names):
@@ -430,40 +426,39 @@ def export(name, spec, level):
         "bestfit": result[:, 0].tolist(),
         "uncertainty": result[:, 1].tolist(),
         "twice_nll": float(twice_nll),
-        "correlation": np.asarray(opt.corr).tolist() if level == "full" else None,
+        "correlation": np.asarray(opt.corr).tolist(),
     }
-    if level == "full":
-        # Minuit's uncertainties are distorted for parameters with a range comparable to their uncertainty,
-        # so the reference covariance is the inverse of the numerical second derivatives of pyhf's likelihood
-        best = np.array(result[:, 0])
-        # parameters that Minuit leaves next to a bound are treated as sitting on it
-        def inside(i):
-            margin = 1e-3 * (bounds[i][1] - bounds[i][0])
-            return bounds[i][0] + margin < best[i] < bounds[i][1] - margin
+    # Minuit's uncertainties are distorted for parameters with a range comparable to their uncertainty,
+    # so the reference covariance is the inverse of the numerical second derivatives of pyhf's likelihood
+    best = np.array(result[:, 0])
+    # parameters that Minuit leaves next to a bound are treated as sitting on it
+    def inside(i):
+        margin = 1e-3 * (bounds[i][1] - bounds[i][0])
+        return bounds[i][0] + margin < best[i] < bounds[i][1] - margin
 
-        free = [i for i in range(len(best)) if not fixed[i] and inside(i)]
-        step = 1e-3
+    free = [i for i in range(len(best)) if not fixed[i] and inside(i)]
+    step = 1e-3
 
-        def nll(shifts):
-            x = best.copy()
-            for i, d in shifts:
-                x[i] += d
-            return -2 * float(model.logpdf(pyhf.tensorlib.astensor(x), data)[0])
+    def nll(shifts):
+        x = best.copy()
+        for i, d in shifts:
+            x[i] += d
+        return -2 * float(model.logpdf(pyhf.tensorlib.astensor(x), data)[0])
 
-        f0 = nll([])
-        k = len(free)
-        hess = np.zeros((k, k))
-        plus = [nll([(i, step)]) for i in free]
-        minus = [nll([(i, -step)]) for i in free]
-        for a in range(k):
-            hess[a, a] = (plus[a] - 2 * f0 + minus[a]) / step**2
-            for b in range(a):
-                pp = nll([(free[a], step), (free[b], step)])
-                mm = nll([(free[a], -step), (free[b], -step)])
-                hess[a, b] = hess[b, a] = (pp - plus[a] - plus[b] + 2 * f0 - minus[a] - minus[b] + mm) / (2 * step**2)
-        cov = 2 * np.linalg.inv(hess)
-        sigma = np.sqrt(np.diag(cov))
-        out["hesse"] = {"free": free, "uncertainty": sigma.tolist(), "correlation": (cov / np.outer(sigma, sigma)).tolist()}
+    f0 = nll([])
+    k = len(free)
+    hess = np.zeros((k, k))
+    plus = [nll([(i, step)]) for i in free]
+    minus = [nll([(i, -step)]) for i in free]
+    for a in range(k):
+        hess[a, a] = (plus[a] - 2 * f0 + minus[a]) / step**2
+        for b in range(a):
+            pp = nll([(free[a], step), (free[b], step)])
+            mm = nll([(free[a], -step), (free[b], -step)])
+            hess[a, b] = hess[b, a] = (pp - plus[a] - plus[b] + 2 * f0 - minus[a] - minus[b] + mm) / (2 * step**2)
+    cov = 2 * np.linalg.inv(hess)
+    sigma = np.sqrt(np.diag(cov))
+    out["hesse"] = {"free": free, "uncertainty": sigma.tolist(), "correlation": (cov / np.outer(sigma, sigma)).tolist()}
     print(f"fit {time.time() - t0:.1f}s ", end="", flush=True)
 
     # conditional fits and hypothesis tests with a looser tolerance (strict settings can fail on Asimov data)
@@ -473,62 +468,61 @@ def export(name, spec, level):
         _, nll = pyhf.infer.mle.fixed_poi_fit(mu, data, model, return_fitted_val=True)
         out["fixed_poi"].append({"mu": mu, "twice_nll": float(nll)})
 
-    if level == "full":
-        # hypothesis tests
-        out["hypotest"] = []
-        for mu in [0.3, 1.0, 2.5]:
-            cls_obs, tails, cls_exp = pyhf.infer.hypotest(
-                mu, data, model, test_stat="qtilde", return_tail_probs=True, return_expected_set=True
-            )
-            qmu_tilde = pyhf.infer.test_statistics.qmu_tilde(mu, data, model, init, bounds, fixed)
-            out["hypotest"].append(
-                {
-                    "mu": mu,
-                    "cls": float(cls_obs),
-                    "clsb": float(tails[0]),
-                    "clb": float(tails[1]),
-                    "expected": [float(v) for v in cls_exp],
-                    "qmu_tilde": float(qmu_tilde),
-                }
-            )
-        # the same with negative signal strengths allowed (q_mu)
-        wide = [list(b) for b in bounds]
-        wide[poi] = [-5.0, bounds[poi][1]]
-        out["hypotest_q"] = []
-        for mu in [] if "bindings" in spec else [1.0]:  # expressions need not be defined for negative values
-            try:
-                cls_obs, cls_exp = pyhf.infer.hypotest(
-                    mu, data, model, par_bounds=wide, test_stat="q", return_expected_set=True
-                )
-            except pyhf.exceptions.FailedMinimization:
-                print("(q_mu test failed in pyhf) ", end="")
-                continue
-            out["hypotest_q"].append({"mu": mu, "cls": float(cls_obs), "expected": [float(v) for v in cls_exp]})
-        print(f"tests {time.time() - t0:.1f}s ", end="", flush=True)
-
-        scan = np.linspace(0.05, bounds[poi][1] * 0.6, 25)
-        obs_limit, exp_limits, (_, results) = pyhf.infer.intervals.upper_limits.upper_limit(
-            data, model, scan, return_results=True
+    # hypothesis tests
+    out["hypotest"] = []
+    for mu in [0.3, 1.0, 2.5]:
+        cls_obs, tails, cls_exp = pyhf.infer.hypotest(
+            mu, data, model, test_stat="qtilde", return_tail_probs=True, return_expected_set=True
         )
-        out["limit"] = {
-            "scan": scan.tolist(),
-            "observed": float(obs_limit),
-            "expected": [float(v) for v in exp_limits],
-        }
-
-        # limits from root finding rather than from interpolation on a coarse scan
+        qmu_tilde = pyhf.infer.test_statistics.qmu_tilde(mu, data, model, init, bounds, fixed)
+        out["hypotest"].append(
+            {
+                "mu": mu,
+                "cls": float(cls_obs),
+                "clsb": float(tails[0]),
+                "clb": float(tails[1]),
+                "expected": [float(v) for v in cls_exp],
+                "qmu_tilde": float(qmu_tilde),
+            }
+        )
+    # the same with negative signal strengths allowed (q_mu)
+    wide = [list(b) for b in bounds]
+    wide[poi] = [-5.0, bounds[poi][1]]
+    out["hypotest_q"] = []
+    for mu in [] if "bindings" in spec else [1.0]:  # expressions need not be defined for negative values
         try:
-            obs_fine, exp_fine = pyhf.infer.intervals.upper_limits.toms748_scan(
-                data, model, 0.0, bounds[poi][1], rtol=1e-5
+            cls_obs, cls_exp = pyhf.infer.hypotest(
+                mu, data, model, par_bounds=wide, test_stat="q", return_expected_set=True
             )
-            out["limit_fine"] = {"observed": float(obs_fine), "expected": [float(v) for v in exp_fine]}
-        except Exception as e:  # noqa: BLE001
-            print(f"(root finding failed: {e}) ", end="")
+        except pyhf.exceptions.FailedMinimization:
+            print("(q_mu test failed in pyhf) ", end="")
+            continue
+        out["hypotest_q"].append({"mu": mu, "cls": float(cls_obs), "expected": [float(v) for v in cls_exp]})
+    print(f"tests {time.time() - t0:.1f}s ", end="", flush=True)
 
-        # discovery
-        p0, p0_exp = pyhf.infer.hypotest(0.0, data, model, test_stat="q0", return_expected=True)
-        q0 = pyhf.infer.test_statistics.q0(0.0, data, model, init, bounds, fixed)
-        out["discovery"] = {"q0": float(q0), "p0": float(p0), "p0_expected": float(p0_exp)}
+    scan = np.linspace(0.05, bounds[poi][1] * 0.6, 25)
+    obs_limit, exp_limits, _ = pyhf.infer.intervals.upper_limits.upper_limit(
+        data, model, scan, return_results=True
+    )
+    out["limit"] = {
+        "scan": scan.tolist(),
+        "observed": float(obs_limit),
+        "expected": [float(v) for v in exp_limits],
+    }
+
+    # limits from root finding rather than from interpolation on a coarse scan
+    try:
+        obs_fine, exp_fine = pyhf.infer.intervals.upper_limits.toms748_scan(
+            data, model, 0.0, bounds[poi][1], rtol=1e-5
+        )
+        out["limit_fine"] = {"observed": float(obs_fine), "expected": [float(v) for v in exp_fine]}
+    except Exception as e:  # noqa: BLE001
+        print(f"(root finding failed: {e}) ", end="")
+
+    # discovery
+    p0, p0_exp = pyhf.infer.hypotest(0.0, data, model, test_stat="q0", return_expected=True)
+    q0 = pyhf.infer.test_statistics.q0(0.0, data, model, init, bounds, fixed)
+    out["discovery"] = {"q0": float(q0), "p0": float(p0), "p0_expected": float(p0_exp)}
 
     print(f"done {time.time() - t0:.1f}s")
     return out

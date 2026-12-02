@@ -32,7 +32,6 @@ function erfc(x) {
   return Math.exp(-x * x) / (Math.sqrt(Math.PI) * (x + f));
 }
 const normSf = (x) => 0.5 * erfc(x / Math.SQRT2);
-const normCdf = (x) => 0.5 * erfc(-x / Math.SQRT2);
 
 function linspace(a, b, n) {
   const out = new Array(n);
@@ -58,21 +57,6 @@ function cholesky(A, n) {
     }
   }
   return L;
-}
-// solve A x = b given the Cholesky factor of A; b is overwritten with x
-function cholSolve(L, n, b) {
-  for (let i = 0; i < n; i++) {
-    let s = b[i];
-    const ri = i * n;
-    for (let k = 0; k < i; k++) s -= L[ri + k] * b[k];
-    b[i] = s / L[ri + i];
-  }
-  for (let i = n - 1; i >= 0; i--) {
-    let s = b[i];
-    for (let k = i + 1; k < n; k++) s -= L[k * n + i] * b[k];
-    b[i] = s / L[i * n + i];
-  }
-  return b;
 }
 // inverse of a symmetric positive definite matrix from its Cholesky factor
 function cholInverse(L, n) {
@@ -134,27 +118,11 @@ function inverse(A, n) {
   return I;
 }
 
-// minimum of y(x) and the points around it where y has risen by `level`
-function interval(x, y, level = 1) {
+// lowest point of y(x)
+function interval(x, y) {
   let i = 0;
   for (let k = 1; k < y.length; k++) if (y[k] < y[i]) i = k;
-  const y0 = y[i];
-  const cross = (a, b) => x[a] + ((level - (y[a] - y0)) / (y[b] - y[a])) * (x[b] - x[a]);
-  let lo = NaN;
-  let hi = NaN;
-  for (let k = i; k > 0; k--) {
-    if (y[k - 1] - y0 >= level) {
-      lo = cross(k, k - 1);
-      break;
-    }
-  }
-  for (let k = i; k < x.length - 1; k++) {
-    if (y[k + 1] - y0 >= level) {
-      hi = cross(k, k + 1);
-      break;
-    }
-  }
-  return { min: x[i], lo, hi, index: i };
+  return { min: x[i], index: i };
 }
 
-export { lgamma, erfc, normSf, normCdf, linspace, cholesky, cholSolve, cholInverse, inverse, interval };
+export { lgamma, erfc, normSf, linspace, cholesky, cholInverse, inverse, interval };

@@ -73,7 +73,7 @@ function Model(ws, measurementIndex = 0, options = {}) {
     requirements.get(name).push(req);
   };
   const scalar = (kind, init, bounds, extra = {}) => ({ kind, n: 1, init: [init], bounds: [bounds], fixed: [false], ...extra });
-  const stat = {}; // staterror name -> {bins: global bin indices, sigmas}
+  const stat = {}; // staterror name -> {bins: global bin indices}
   const shapeBlocks = {}; // shapesys / shapefactor name -> channel index
 
   for (const type of MODIFIER_TYPES) {
@@ -189,10 +189,9 @@ function Model(ws, measurementIndex = 0, options = {}) {
       }
     }
     const user = userConfig[name] || {};
-    const take = (key, userKey, wrap) => {
+    const take = (key, userKey) => {
       if (user[userKey] === undefined) return;
-      let v = user[userKey];
-      if (wrap) v = v.map((x) => x);
+      const v = user[userKey];
       if (set[key] === undefined) throw new Error(`Parameter "${name}" does not use the "${userKey}" setting.`);
       if (!Array.isArray(v) || v.length !== set.n) {
         throw new Error(`Parameter "${name}": "${userKey}" needs ${set.n} value${set.n === 1 ? "" : "s"}.`);
@@ -205,7 +204,7 @@ function Model(ws, measurementIndex = 0, options = {}) {
     take("sigmas", "sigmas");
     take("factors", "factors");
     if (typeof user.fixed === "boolean") set.fixed = new Array(set.n).fill(user.fixed);
-    if (set.init === null || set.bounds === null || set.aux === null || set.sigmas === null) {
+    if (set.init[0] === null || set.bounds[0] === null || set.aux === null || set.sigmas === null) {
       throw new Error(`The luminosity parameter "${name}" needs inits, bounds, auxdata and sigmas in the measurement's parameter configuration.`);
     }
     set.name = name;
@@ -325,7 +324,6 @@ function Model(ws, measurementIndex = 0, options = {}) {
       }
       const block = {
         id: this.blocks.length,
-        channel: ci,
         sample: si,
         offset: ch.offset,
         n,

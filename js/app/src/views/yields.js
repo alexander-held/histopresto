@@ -10,16 +10,16 @@ function chosen(state) {
 }
 const modeSwitch = (state, mode) => App.segmented("yields.mode", mode, [["pre", "pre-fit"], ["post", "post-fit", !state.fit]]);
 
-// samples of a channel in stacking order with their colours; small backgrounds are merged into "other"
+// samples of a channel in stacking order with their colors; small backgrounds are merged into "other"
 function stack(summary, ch) {
   const layers = [];
-  const other = ch.samples.filter((s) => !summary.colours[s.name]);
+  const other = ch.samples.filter((s) => !summary.colors[s.name]);
   if (other.length) {
-    layers.push({ name: other.length === 1 ? other[0].name : `other (${other.length})`, colour: "var(--other)", yields: ch.total.map((_, b) => other.reduce((t, s) => t + s.yields[b], 0)) });
+    layers.push({ name: other.length === 1 ? other[0].name : `other (${other.length})`, color: "var(--other)", yields: ch.total.map((_, b) => other.reduce((t, s) => t + s.yields[b], 0)) });
   }
   for (const name of summary.stackOrder) {
     const s = ch.samples.find((x) => x.name === name);
-    if (s) layers.push({ name, colour: summary.colours[name], yields: s.yields });
+    if (s) layers.push({ name, color: summary.colors[name], yields: s.yields });
   }
   return layers;
 }

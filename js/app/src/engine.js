@@ -41,7 +41,6 @@ J.load = async function (s, args) {
     samples: model.samples,
     nBins: model.nBins,
     nPars: model.nPars,
-    nFree: model.fixed.reduce((n, f) => n + (f ? 0 : 1), 0),
     poiIndex: model.poiIndex,
     poiName: model.poiName,
     poiBounds: model.poiIndex >= 0 ? [model.lower[model.poiIndex], model.upper[model.poiIndex]] : null,
@@ -52,7 +51,6 @@ J.load = async function (s, args) {
       const set = model.sets[model.setIndex[p]];
       return {
         name,
-        set: set.name,
         types: set.types,
         constraint: kinds[set.kind],
         init: model.init[p],
@@ -102,8 +100,8 @@ J.fit = async function (s, args, ctx) {
 J.ranking = async (s, args, ctx) => infer.ranking(s.model, s.lik, s.base, args.indices, ctx);
 J.scan = async (s, args, ctx) => {
   const watch = stopwatch(ctx);
-  const r = await infer.scan(s.model, s.lik, s.base, args.index, num.linspace(args.lo, args.hi, args.points), { neighbours: args.neighbours }, watch);
-  return { ...r, neighbours: args.neighbours, seconds: watch.seconds() };
+  const r = await infer.scan(s.model, s.lik, s.base, args.index, num.linspace(args.lo, args.hi, args.points), { neighbors: args.neighbors }, watch);
+  return { ...r, neighbors: args.neighbors, seconds: watch.seconds() };
 };
 J.scan2d = async (s, args, ctx) => {
   const watch = stopwatch(ctx);
@@ -113,7 +111,7 @@ J.scan2d = async (s, args, ctx) => {
 J.limit = async (s, args, ctx) => infer.limit(s.model, s.lik, s.base, args, ctx);
 J.significance = async (s, args, ctx) => infer.significance(s.model, s.lik, s.base, ctx);
 
-const CANCELLED = "cancelled";
+const CANCELED = "canceled";
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 if (inWorker) {
@@ -130,7 +128,7 @@ if (inWorker) {
       tick: async (info) => {
         self.postMessage({ id, progress: info });
         await pause();
-        if (cancel) throw new Error(CANCELLED);
+        if (cancel) throw new Error(CANCELED);
       },
     };
     try {
@@ -148,7 +146,6 @@ function Engine(workerUrl) {
   this.nextId = 1;
   this.session = new Session();
   this.cancelFlag = false;
-  this.busy = false;
   try {
     if (location.protocol !== "file:") {
       this.worker = new Worker(workerUrl);
@@ -191,15 +188,13 @@ Engine.prototype._local = async function (job, args, onProgress) {
           setTimeout(resolve, 0);
         });
       });
-      if (this.cancelFlag) throw new Error(CANCELLED);
+      if (this.cancelFlag) throw new Error(CANCELED);
     },
   };
   return J[job](this.session, args, ctx);
 };
 // run a job; returns a promise for its result
 Engine.prototype.run = function (job, args = {}, onProgress) {
-  this.busy = true;
-  const done = () => (this.busy = false);
   let promise;
   if (this.worker) {
     promise = new Promise((resolve, reject) => {
@@ -208,15 +203,11 @@ Engine.prototype.run = function (job, args = {}, onProgress) {
       this.worker.postMessage({ id, job, args });
     });
   } else promise = this._local(job, args, onProgress);
-  promise.then(done, done);
   return promise;
 };
 Engine.prototype.cancel = function () {
   if (this.worker) this.worker.postMessage({ job: "cancel" });
   else this.cancelFlag = true;
 };
-Engine.prototype.threaded = function () {
-  return !!this.worker;
-};
 
-export { Engine, CANCELLED };
+export { Engine, CANCELED };

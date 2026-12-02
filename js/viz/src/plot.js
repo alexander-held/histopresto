@@ -1,7 +1,8 @@
 // Small SVG plotting helper: a figure holds several axes, marks are given in data coordinates.
-// Colours are given as CSS values, so figures can follow custom properties of the page (the names used are listed in js/viz/README.md).
+// Colors are given as CSS values, so figures can follow custom properties of the page (the names used are listed in js/viz/README.md).
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+import { esc } from "./format.js";
+
 const r2 = (v) => Math.round(v * 100) / 100;
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -167,10 +168,6 @@ A.line = function (xs, ys, s = {}) {
     { label: s.label, kind: "line", color: s.color, width, dash: s.dash }
   );
 };
-A.segments = function (list, s = {}) {
-  const d = list.map((q) => `M${r2(this.px(q[0]))} ${r2(this.py(q[1]))}L${r2(this.px(q[2]))} ${r2(this.py(q[3]))}`).join("");
-  return this._add(`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 1}" stroke-linecap="round"/>`);
-};
 // histogram outline or filled histogram; baseline may be a number or an array
 A.steps = function (edges, values, s = {}) {
   const base = (i) => (Array.isArray(s.baseline) ? s.baseline[i] : s.baseline !== undefined ? s.baseline : this.ylog ? this.ylim[0] : 0);
@@ -269,11 +266,6 @@ A.vline = function (x, s = {}) {
   return this._add(`<line y1="${this.y0}" y2="${this.y0 + this.h}" x1="${r2(this.px(x))}" x2="${r2(this.px(x))}" stroke="${s.color || "var(--axis)"}" stroke-width="${s.width || 1}"${dashOf(s.dash)}/>`,
     { label: s.label, kind: "line", color: s.color, width: s.width || 1, dash: s.dash });
 };
-A.hspan = function (ya, yb, s = {}) {
-  const top = Math.min(this.py(ya), this.py(yb));
-  return this._add(`<rect x="${this.x0}" width="${this.w}" y="${r2(top)}" height="${r2(Math.abs(this.py(ya) - this.py(yb)))}" fill="${s.color}" fill-opacity="${s.opacity || 1}"/>`,
-    { label: s.label, kind: "box", color: s.color, opacity: s.opacity });
-};
 A.vspan = function (xa, xb, s = {}) {
   const left = Math.min(this.px(xa), this.px(xb));
   return this._add(`<rect y="${this.y0}" height="${this.h}" x="${r2(left)}" width="${r2(Math.abs(this.px(xa) - this.px(xb)))}" fill="${s.color}" fill-opacity="${s.opacity || 1}"/>`,
@@ -283,17 +275,13 @@ A.text = function (x, y, str, s = {}) {
   const size = s.size || 13;
   return this._add(`<text x="${r2(this.px(x) + (s.dx || 0))}" y="${r2(this.py(y) + (s.dy || 0))}" text-anchor="${s.anchor || "start"}" dominant-baseline="${s.baseline || "middle"}" font-size="${size}" fill="${s.color || "var(--ink)"}"${s.bold ? ' font-weight="600"' : ""}>${rich(str, size)}</text>`);
 };
-A.image = function (href, xa, xb, ya, yb) {
-  return this._add(`<image href="${href}" x="${r2(this.px(xa))}" y="${r2(this.py(yb))}" width="${r2(this.px(xb) - this.px(xa))}" height="${r2(this.py(ya) - this.py(yb))}" preserveAspectRatio="none"/>`);
-};
 A.legend = function () {
   this.legendOn = true;
   return this;
 };
 
-// marks are declared before the layout is known: declaring one only registers its legend entry,
-// the SVG is produced by calling the method again at render time
-for (const name of ["line", "segments", "steps", "band", "rect", "paths", "points", "hline", "vline", "hspan", "vspan", "text", "image"]) {
+// declaring a mark only registers its legend entry; the SVG is produced by calling the method again at render time
+for (const name of ["line", "steps", "band", "rect", "paths", "points", "hline", "vline", "vspan", "text"]) {
   const make = A[name];
   A[name] = function (...args) {
     make.apply(this, args);
@@ -333,8 +321,8 @@ A._render = function () {
   const { x0, y0, w, h } = this;
   const size = 12.5;
   const [bx, , bw] = this.box || [x0, 0, w];
-  // text centred on the plot area, moved inwards (and shrunk) if it would leave the panel
-  const centred = (str, y, fontSize, bold, min) => {
+  // text centered on the plot area, moved inwards (and shrunk) if it would leave the panel
+  const centered = (str, y, fontSize, bold, min) => {
     const fs = fitted(str, fontSize, bw - 8, bold, min);
     const half = textWidth(str, fs, bold) / 2;
     const cx = Math.min(Math.max(x0 + w / 2, bx + half + 4), bx + bw - half - 4);
@@ -367,7 +355,7 @@ A._render = function () {
     svg += `<line x1="${r2(x)}" x2="${r2(x)}" y1="${ya}" y2="${ya + (top ? -5 : 5)}" stroke="var(--axis)"/>`;
     svg += `<text x="${r2(x)}" y="${ya + (top ? -9 : 19)}" text-anchor="middle" font-size="${size}" fill="var(--ink-2)">${rich(t.label, size)}</text>`;
   }
-  if (o.xlabel) svg += centred(o.xlabel, top ? y0 - 28 : y0 + h + 41, 13.5, false, 10.5);
+  if (o.xlabel) svg += centered(o.xlabel, top ? y0 - 28 : y0 + h + 41, 13.5, false, 10.5);
   if (!o.overlay) {
     for (const t of yt) {
       const y = this.py(t.v);
@@ -380,7 +368,7 @@ A._render = function () {
       const fs = fitted(o.ylabel, 13.5, h, false, 10.5);
       svg += `<text transform="translate(${lx} ${y0 + h / 2}) rotate(-90)" text-anchor="middle" font-size="${r2(fs)}" fill="var(--ink)">${rich(o.ylabel, fs)}</text>`;
     }
-    if (o.title) svg += centred(o.title, this.by + 21, 14.5, true, 11);
+    if (o.title) svg += centered(o.title, this.by + 21, 14.5, true, 11);
     svg += this._legendSvg();
   }
   return svg;
@@ -497,7 +485,7 @@ function attachReadout(container) {
       }
       tip.textContent = text;
     } else {
-      const fx = ax.o.readoutX ? ax.o.readoutX(ax.xInv(px)) : fmt(ax.xInv(px), ax.xlim);
+      const fx = fmt(ax.xInv(px), ax.xlim);
       const fy = ax.ylog ? ax.yInv(py).toPrecision(2) : fmt(ax.yInv(py), ax.ylim);
       tip.textContent = `${fx}, ${fy}`;
     }
@@ -512,32 +500,6 @@ function attachReadout(container) {
   container.addEventListener("pointerleave", () => (tip.hidden = true));
 }
 
-// filled regions of a 2D field as an image: z[i][j] = z(x[i], y[j]), colors given as [r, g, b] per band
-function bandImage(z, levels, colors) {
-  const nx = z.length;
-  const ny = z[0].length;
-  const canvas = document.createElement("canvas");
-  canvas.width = nx;
-  canvas.height = ny;
-  const ctx = canvas.getContext("2d");
-  const img = ctx.createImageData(nx, ny);
-  for (let j = 0; j < ny; j++) {
-    for (let i = 0; i < nx; i++) {
-      const v = z[i][ny - 1 - j];
-      const k = levels.findIndex((l) => v < l);
-      const p = 4 * (j * nx + i);
-      if (k >= 0) {
-        img.data[p] = colors[k][0];
-        img.data[p + 1] = colors[k][1];
-        img.data[p + 2] = colors[k][2];
-        img.data[p + 3] = 255;
-      }
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  return canvas.toDataURL();
-}
-
 const figure = (container, o) => new Figure(container, o);
 
-export { figure, bandImage, layoutKey, rich };
+export { figure, layoutKey, rich };

@@ -1,6 +1,6 @@
 """Statistical inference with a HistFactory model: fits, scans, ranking, limits, significance, yields.
 
-Same procedures as fitter/js/infer.js; the minimiser and the second derivatives run in the C kernel.
+Same procedures as js/core/src/infer.js; the minimizer and the second derivatives run in the C kernel.
 """
 
 import copy
@@ -23,28 +23,14 @@ def linspace(a, b, n):
     return [a if n == 1 else a + ((b - a) * i) / (n - 1) for i in range(n)]
 
 
-def interval(x, y, level=1):
-    """minimum of y(x) and the points around it where y has risen by `level`"""
+def interval(x, y):
+    """lowest point of y(x)"""
     i = min(range(len(y)), key=lambda k: y[k])
-    y0 = y[i]
-
-    def cross(a, b):
-        return x[a] + ((level - (y[a] - y0)) / (y[b] - y[a])) * (x[b] - x[a])
-
-    lo = hi = math.nan
-    for k in range(i, 0, -1):
-        if y[k - 1] - y0 >= level:
-            lo = cross(k, k - 1)
-            break
-    for k in range(i, len(x) - 1):
-        if y[k + 1] - y0 >= level:
-            hi = cross(k, k + 1)
-            break
-    return SimpleNamespace(min=x[i], lo=lo, hi=hi, index=i)
+    return SimpleNamespace(min=x[i], index=i)
 
 
 def minimize(lik, x0, free, C=None, diag=None, tol=1e-7, max_iter=0):
-    """Quasi-Newton minimisation of lik over the parameters in free, within the model's bounds."""
+    """Quasi-Newton minimization of lik over the parameters in free, within the model's bounds."""
     model = lik.model
     n = len(free)
     x0 = np.ascontiguousarray(x0, dtype=np.float64)
@@ -66,6 +52,7 @@ def minimize(lik, x0, free, C=None, diag=None, tol=1e-7, max_iter=0):
 
 def hessian(lik, x, idx, steps, *, group=None):
     """second derivatives of lik with respect to the parameters in idx, from central differences of the gradient
+    (one-sided where the model is not defined on the other side)
 
     group: flags per entry of idx for parameters without mixed second derivatives with each other; these are
     shifted all at once, which takes two likelihood calls for all of them instead of two each.
@@ -226,7 +213,7 @@ def conditional(model, lik, base, index, value, init=None):
         inside = where >= 0 if cov is not None else np.zeros(n, dtype=bool)
         w = where[inside]
         rows = np.arange(n)
-        # gain: shift of the free parameters in the covariance matrix per unit shift of the held ones; C: covariance of the free ones given the held ones
+        # gain: shift of the free parameters per unit shift of the held ones; C: covariance of the free ones given the held ones
         gain = None
         C = np.zeros((n, n))
         C[rows[~inside], rows[~inside]] = _diag_guess(model, free[~inside])
@@ -261,7 +248,7 @@ LEVELS = {
 }
 
 
-def scan(model, lik, base, index, values, neighbours=False):
+def scan(model, lik, base, index, values, neighbors=False):
     """Profile likelihood scan of one parameter.
 
     intervals: for each confidence level (cl, level, ranges), where ranges lists the (from, to)
@@ -269,8 +256,8 @@ def scan(model, lik, base, index, values, neighbours=False):
     the ends refined by further fits. An end is infinite if the curve is still below the level at the
     end of the scan.
 
-    A fit can stop in a local minimum that the fit of a neighbouring point avoided. With neighbours,
-    each point is fitted again from the solutions of its neighbours, going up and then down, and the
+    A fit can stop in a local minimum that the fit of a neighboring point avoided. With neighbors,
+    each point is fitted again from the solutions of its neighbors, going up and then down, and the
     lower result is kept: three fits per point instead of one. refits: number of points that ended
     lower than their first fit.
     """
@@ -282,12 +269,12 @@ def scan(model, lik, base, index, values, neighbours=False):
 
     fits = [conditional(model, lik, base, index, v) for v in values]
     first = [r.twice_nll for r in fits]
-    for step in (1, -1) if neighbours else ():
+    for step in (1, -1) if neighbors else ():
         for i in range(1, len(values)) if step == 1 else range(len(values) - 2, -1, -1):
             fits[i] = lower(fits[i], fits[i - step].pars, values[i])
     refits = sum(r.twice_nll < f - 1e-6 for r, f in zip(fits, first))
     out = [r.twice_nll - base.twice_nll for r in fits]
-    iv = interval(values, out, 1)
+    iv = interval(values, out)
     # measured from the fit result, or from the lowest point of the scan should that lie below it
     ref = min(out[iv.index], 0.0)
     last = len(values) - 1
@@ -296,7 +283,7 @@ def scan(model, lik, base, index, values, neighbours=False):
         return math.sqrt(max(y, 0.0))
 
     def crossing(level, k, step):
-        """where the curve crosses the level between scan point k (below it) and its neighbour (above it)"""
+        """where the curve crosses the level between scan point k (below it) and its neighbor (above it)"""
         a = (values[k], out[k] - ref, fits[k].pars)
         b = (values[k + step], out[k + step] - ref, fits[k + step].pars)
         if not math.isfinite(b[1]):
@@ -306,7 +293,7 @@ def scan(model, lik, base, index, values, neighbours=False):
         for _ in range(8):
             x = a[0] + ((root(level) - root(a[1])) / (root(b[1]) - root(a[1]))) * (b[0] - a[0])
             # from the solutions at both ends, which may be different minima
-            if neighbours:
+            if neighbors:
                 r = lower(conditional(model, lik, base, index, x, init=a[2]), b[2], x)
             else:
                 r = conditional(model, lik, base, index, x)
@@ -387,7 +374,8 @@ def _asimov(model, lik, base, mu):
 def tester(model, lik, base):
     """Hypothesis tests with the asymptotic formulae (arXiv:1007.1727).
 
-    Returns a function mu -> cls, clsb, clb, expected[5] for (-2..+2 sigma), q, q_asimov.
+    Returns a function mu -> mu, cls, clsb, clb, expected[5] for (-2..+2 sigma), q, q_asimov, tilde (whether the
+    test statistic is the one for a POI bounded at zero).
     """
     poi = model.poi_index
     tilde = model.lower[poi] == 0

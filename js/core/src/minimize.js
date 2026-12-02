@@ -1,4 +1,4 @@
-// Quasi-Newton minimisation with box bounds, and second derivatives from central differences of the gradient.
+// Quasi-Newton minimization with box bounds, and second derivatives from central differences of the gradient.
 import { inverse } from "./numerics.js";
 
 // fg(x, grad) returns the function value and fills the gradient (both over all parameters).

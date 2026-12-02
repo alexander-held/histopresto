@@ -182,7 +182,7 @@
        }
       },
       {
-       "name": "ttbar_modelling",
+       "name": "ttbar_modeling",
        "type": "histosys",
        "data": {
         "hi_data": [
@@ -709,7 +709,7 @@
        }
       },
       {
-       "name": "ttbar_modelling",
+       "name": "ttbar_modeling",
        "type": "histosys",
        "data": {
         "hi_data": [
@@ -1127,7 +1127,7 @@
        }
       },
       {
-       "name": "ttbar_modelling",
+       "name": "ttbar_modeling",
        "type": "histosys",
        "data": {
         "hi_data": [
