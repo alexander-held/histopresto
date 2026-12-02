@@ -29,7 +29,7 @@ def test_lone_gammas():
     assert sorted(name for name, lone in zip(model.names, model.lone_gamma) if lone) == ["free_E[0]", "free_E[1]", "shape_D[0]", "shape_D[1]", "stat_A[0]", "stat_A[1]", "stat_A[2]"]
 
 
-@pytest.mark.parametrize("path", ["tests/cross/lone_gammas.json", "js/app/examples/search.json", "tests/reference/workspaces/large.json", "tests/reference/workspaces/everything.json"])
+@pytest.mark.parametrize("path", ["tests/cross/lone_gammas.json", "js/app/examples/search.json", "tests/reference/workspaces/large.json", "tests/reference/workspaces/everything.json", "tests/cross/poisson_staterror.json"])
 def test_grouped_hessian(path):
     """shifting the lone gammas at once gives the same second derivatives as one parameter at a time"""
     model = histopresto.Model(histopresto.parse_workspace((REPO / path).read_text()), 0)

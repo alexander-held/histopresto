@@ -106,6 +106,8 @@ class Model:
                     if t != type_:
                         continue
                     key = f"{type_}/{name}"
+                    if f"{name}\0shapesys" in modifier_keys:  # both may have a Poisson constraint, but not one in common
+                        raise ValueError(f'The name "{name}" is used by modifiers of incompatible types; use unique modifier names.')
                     nom_sum = np.zeros(B)
                     unc2 = np.zeros(B)
                     mask = np.zeros(B, dtype=bool)
@@ -125,17 +127,14 @@ class Model:
                     bins = [int(b) for b in np.flatnonzero(mask)]
                     sigmas = [math.sqrt(unc2[b]) / nom_sum[b] if nom_sum[b] > 0 else 0.0 for b in bins]
                     stat[name] = bins
-                    requirements.setdefault(name, []).append(
-                        {
-                            "kind": "normal",
-                            "n": len(bins),
-                            "init": [1] * len(bins),
-                            "bounds": [[1e-10, 10]] * len(bins),
-                            "fixed": [s == 0 for s in sigmas],
-                            "aux": [1] * len(bins),
-                            "sigmas": [1 if s == 0 else s for s in sigmas],
-                        }
-                    )
+                    req = {"n": len(bins), "init": [1] * len(bins), "bounds": [[1e-10, 10]] * len(bins), "fixed": [s == 0 for s in sigmas]}
+                    if ws.get("staterror_constraints", {}).get(name) == "poisson":
+                        # as for shapesys, with the uncertainty of the sum of the samples
+                        factors = [1 if s == 0 else float(nom_sum[b] * nom_sum[b] / unc2[b]) for b, s in zip(bins, sigmas)]
+                        req.update(kind="poisson", aux=factors, factors=factors)
+                    else:
+                        req.update(kind="normal", aux=[1] * len(bins), sigmas=[1 if s == 0 else s for s in sigmas])
+                    requirements.setdefault(name, []).append(req)
                 continue
             if type_ == "purefunc":
                 for name in symbols:

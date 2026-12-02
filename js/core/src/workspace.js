@@ -4,7 +4,7 @@ const MODIFIER_TYPES = ["histosys", "lumi", "normfactor", "normsys", "shapefacto
 const isNumber = (v) => typeof v === "number" && Number.isFinite(v);
 const isNumberArray = (v, n) => Array.isArray(v) && v.every(isNumber) && (n === undefined || v.length === n);
 
-// returns {channels, observations: {name: data}, measurements, bindings}; throws an Error listing what is wrong
+// returns {channels, observations: {name: data}, measurements, bindings, staterror_constraints}; throws an Error listing what is wrong
 function parseWorkspace(input) {
   let ws = input;
   if (typeof input === "string") {
@@ -119,16 +119,25 @@ function parseWorkspace(input) {
     }
   }
 
+  // constraint of staterror modifiers by name, "gaussian" (as in pyhf, the default) or "poisson"
+  const staterrorConstraints = ws.staterror_constraints === undefined ? {} : ws.staterror_constraints;
+  if (!staterrorConstraints || typeof staterrorConstraints !== "object" || Array.isArray(staterrorConstraints)) bad('"staterror_constraints" is not an object');
+  else {
+    for (const [name, kind] of Object.entries(staterrorConstraints)) {
+      if (kind !== "gaussian" && kind !== "poisson") bad(`the staterror constraint of "${name}" is neither "gaussian" nor "poisson"`);
+    }
+  }
+
   if (problems.length) {
     const shown = problems.slice(0, 8).map((p) => `• ${p}`);
     if (problems.length > 8) shown.push(`• … and ${problems.length - 8} more`);
     throw new Error(`The workspace has problems:\n${shown.join("\n")}`);
   }
-  return { channels: ws.channels, observations, measurements, bindings };
+  return { channels: ws.channels, observations, measurements, bindings, staterror_constraints: staterrorConstraints };
 }
 
 // Combines parsed workspaces into one, like pyhf's Workspace.combine: every channel may be in one workspace only.
-// Measurements with the same name are merged, as are identical bindings; where workspaces configure a parameter
+// Measurements with the same name are merged, as are identical bindings and staterror constraints; where workspaces configure a parameter
 // or the POI differently, the first one counts and a note says so. Measurements that set nothing are left out
 // if there are others (parseWorkspace adds one to a workspace without measurements).
 // parts: [{name, workspace}], name is only for messages; returns a workspace like parseWorkspace, with a list of notes
@@ -191,7 +200,31 @@ function combineWorkspaces(parts) {
       bindings.push(b);
     }
   }
-  return { channels, observations, measurements: measurements.length ? measurements : parts[0].workspace.measurements, bindings, notes };
+  // a staterror modifier that several workspaces use needs the same constraint in all of them
+  const constraints = new Map(); // staterror name -> {kind, name of the workspace}
+  const capital = (s) => s[0].toUpperCase() + s.slice(1);
+  for (const { name, workspace } of parts) {
+    const own = workspace.staterror_constraints || {};
+    for (const channel of workspace.channels) {
+      for (const sample of channel.samples) {
+        for (const m of sample.modifiers) {
+          if (m.type !== "staterror") continue;
+          const kind = own[m.name] === "poisson" ? "poisson" : "gaussian";
+          if (!constraints.has(m.name)) constraints.set(m.name, { kind, name });
+          const known = constraints.get(m.name);
+          if (known.kind !== kind) throw new Error(`The staterror modifier "${m.name}" has a ${capital(known.kind)} constraint in ${known.name} and a ${capital(kind)} constraint in ${name}.`);
+        }
+      }
+    }
+  }
+  return {
+    channels,
+    observations,
+    measurements: measurements.length ? measurements : parts[0].workspace.measurements,
+    bindings,
+    staterror_constraints: Object.fromEntries([...constraints].map(([name, c]) => [name, c.kind])),
+    notes,
+  };
 }
 
 export { MODIFIER_TYPES, parseWorkspace, combineWorkspaces };

@@ -81,6 +81,8 @@ function Model(ws, measurementIndex = 0, options = {}) {
       for (const [name, t] of modifiers) {
         if (t !== type) continue;
         const key = `${type}/${name}`;
+        // both may have a Poisson constraint, but not one in common
+        if (modifierKeys.has(`${name}\u0000shapesys`)) throw new Error(`The name "${name}" is used by modifiers of incompatible types; use unique modifier names.`);
         const nomSum = new Float64Array(B);
         const unc2 = new Float64Array(B);
         const mask = new Uint8Array(B);
@@ -108,15 +110,14 @@ function Model(ws, measurementIndex = 0, options = {}) {
         }
         const fixed = sigmas.map((s) => s === 0);
         stat[name] = { bins };
-        require(name, {
-          kind: "normal",
-          n: bins.length,
-          init: bins.map(() => 1),
-          bounds: bins.map(() => [1e-10, 10]),
-          fixed,
-          aux: bins.map(() => 1),
-          sigmas: sigmas.map((s) => (s === 0 ? 1 : s)),
-        });
+        const req = { n: bins.length, init: bins.map(() => 1), bounds: bins.map(() => [1e-10, 10]), fixed };
+        if ((ws.staterror_constraints || {})[name] === "poisson") {
+          // as for shapesys, with the uncertainty of the sum of the samples
+          const factors = sigmas.map((s, i) => (s === 0 ? 1 : (nomSum[bins[i]] * nomSum[bins[i]]) / unc2[bins[i]]));
+          require(name, { kind: "poisson", ...req, aux: factors, factors });
+        } else {
+          require(name, { kind: "normal", ...req, aux: bins.map(() => 1), sigmas: sigmas.map((s) => (s === 0 ? 1 : s)) });
+        }
       }
       continue;
     }
